@@ -2,7 +2,7 @@ import React from "react"
 import { useState } from "react";
 import Navigation  from "./components/Navigation"
 import Home from "./pages/Home"
-import About from "./pages/accounts/About"
+import About from "./pages/About"
 import Join from "./pages/accounts/Join"
 import Login from "./pages/accounts/Login"
 
