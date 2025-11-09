@@ -1,0 +1,91 @@
+/* ---------- ABOUT PAGE STYLING ---------- */
+
+/* Intro section */
+.about-intro {
+  max-width: 800px;          /* narrower column for readability */
+  margin: 2rem auto 2.5rem;  /* centered with even spacing */
+  text-align: left;
+  line-height: 1.6;
+}
+
+.about-intro h1 {
+  text-align: center;
+  font-size: 2.4rem;
+  margin-bottom: 1.25rem;
+  color: #2b2d42;
+  font-weight: 700;
+}
+
+.about-intro p {
+  margin: 0.4rem 0;          /* tighter paragraph spacing */
+  font-size: 1.05rem;
+  color: #333;
+}
+
+/* Each founder row */
+.about-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.5rem;
+  margin: 3rem auto;
+  max-width: 1000px;          /* limits how wide the rows stretch */
+}
+
+.about-row.reverse {
+  flex-direction: row-reverse;
+}
+
+/* Text section */
+.about-text {
+  flex: 1;
+  min-width: 280px;
+  text-align: left;
+}
+
+.about-text h2 {
+  font-size: 1.8rem;
+  margin-bottom: 0.6rem;
+  color: #2b2d42;
+}
+
+.about-text p {
+  font-size: 1rem;
+  color: #444;
+  line-height: 1.6;
+  margin: 0.3rem 0;
+}
+
+/* Image section */
+.about-image {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.about-image img {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border-radius: 14px;
+  object-fit: cover;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .about-row,
+  .about-row.reverse {
+    flex-direction: column;
+    text-align: left;
+  }
+
+  .about-image {
+    margin-top: 1rem;
+  }
+
+  .about-intro h1 {
+    font-size: 2rem;
+  }
+}
+
