@@ -3,7 +3,7 @@ import React from 'react';
 
 type NavigationProps = {
   currentPage: string;
-  setCurrentPage: (page: "home" | "about" | "join" | "login") => void;
+  setCurrentPage: (page: "home" | "about" | "join" | "login" | "questionnaire") => void;
 };
 
 // minimal navigation component similar to sudoku example without authentication for now
@@ -23,6 +23,15 @@ const Navigation: React.FC<NavigationProps> = ({ currentPage, setCurrentPage }) 
           <li className="nav-item">
             <a className="nav-link" href="#" onClick={() => setCurrentPage("about")}>
               About
+            </a>
+          </li>
+          <li className={`nav-item ${currentPage === "questionnaire" ? "active" : ""}`}>
+            <a
+              className="nav-link"
+              href="#"
+              onClick={() => setCurrentPage("questionnaire")}
+            >
+              Questionnaire
             </a>
           </li>
           <li className="nav-item">

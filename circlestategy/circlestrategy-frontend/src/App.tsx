@@ -5,8 +5,10 @@ import Home from "./pages/Home"
 import About from "./pages/About"
 import Join from "./pages/accounts/Join"
 import Login from "./pages/accounts/Login"
+import Questionnaire from "./pages/Questionnaire";
 
-type Pages = "home" | "about" | "join" | "login";
+
+type Pages = "home" | "about" | "join" | "login" | "questionnaire";
 
 const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<Pages>("home");
@@ -20,6 +22,8 @@ const App: React.FC = () => {
         return <Join />;
       case "login":
         return <Login />;
+      case "questionnaire":
+        return <Questionnaire />;
       default:
         return <Home />;
     }
@@ -27,7 +31,7 @@ const App: React.FC = () => {
   return (
     <div>
       <Navigation currentPage={currentPage} setCurrentPage={setCurrentPage} />
-      <h1>This is Circle Strategy Frontend</h1>
+      <h1></h1>
       <div className="container mt-4">
         {renderPage()}
       </div>
