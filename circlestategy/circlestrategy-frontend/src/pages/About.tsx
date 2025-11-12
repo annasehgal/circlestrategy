@@ -35,7 +35,12 @@ const About = () => {
         <div className="about-text">
           <h2>Meet Anna</h2>
           <p>
-            Add About Info
+            Hello My name is Anna Sehgal. I am currently a Junior at CSU Chico. I am majoring in Computer Science, and have a minor in Business Administration. Due to moving a lot in my life, up until high school, I have been to a total of 11 different schools.
+                I am interested in travelling, jewelry making, coding, listening to music, and learning new things. I currently know three languages: Hindi (native), English(almost-native), French (intermediate), and basics of other languages of different countries I have visited.
+                In terms of goals, I want to travel more, get a good internship, but I am also quite interested in going on my own path possibly in future and open a startup as I am slowly discovering what people need and improving my skills. I am also great at adapting to new things under pressure.</p>
+                <p>Fun Fact about me: I have lived in four different countries (India, South Africa, Malaysia, and now United States) and love learning about new cultures.</p>
+                <p>In addition, I like building websites (have mostly done the front-end part) during hackathons and some self-learning. I have used various frameworks like React.js, React Native, HTML, CSS, JavaScript, Svelte, Typescript, Next.js, etc. </p>
+                <p>You can connect with me on linkedin on the link: <a href="https://www.linkedin.com/in/annasehgal/" target="_blank">My LinkedIn</a>
           </p>
         </div>
         <div className="about-image">
