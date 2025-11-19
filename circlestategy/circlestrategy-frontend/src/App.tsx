@@ -1,4 +1,4 @@
-import React from "react"
+
 import { useState } from "react";
 import Navigation  from "./components/Navigation"
 import Home from "./pages/Home"
@@ -6,9 +6,10 @@ import About from "./pages/About"
 import Join from "./pages/accounts/Join"
 import Login from "./pages/accounts/Login"
 import Questionnaire from "./pages/Questionnaire";
+import Dash from "./pages/Dash";
 
 
-type Pages = "home" | "about" | "join" | "login" | "questionnaire";
+type Pages = "home" | "about" | "join" | "login" | "questionnaire" | "dash";
 
 const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<Pages>("home");
@@ -24,6 +25,8 @@ const App: React.FC = () => {
         return <Login />;
       case "questionnaire":
         return <Questionnaire />;
+      case "dash":
+        return <Dash />;
       default:
         return <Home />;
     }

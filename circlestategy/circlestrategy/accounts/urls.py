@@ -8,4 +8,5 @@ urlpatterns = [
     path("api/auth/logout/", LogoutView.as_view(), name="logout"),
     path("api/auth/user/", UserView.as_view(), name="user"),
     path("api/auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("", LoginView.as_view(), name = "login as homepage", ), #to do, make homepage view later on but for the time being just redirect to login page
 ]

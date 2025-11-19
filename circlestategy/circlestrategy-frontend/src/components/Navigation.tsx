@@ -1,9 +1,9 @@
 // Reference for usage of TypeScript with React: https://blog.logrocket.com/how-to-use-typescript-react-tutorial-examples/
-import React from 'react';
+
 
 type NavigationProps = {
   currentPage: string;
-  setCurrentPage: (page: "home" | "about" | "join" | "login" | "questionnaire") => void;
+  setCurrentPage: (page: "home" | "about" | "join" | "login" | "questionnaire" | "dash") => void;
 };
 
 // minimal navigation component similar to sudoku example without authentication for now
@@ -34,6 +34,16 @@ const Navigation: React.FC<NavigationProps> = ({ currentPage, setCurrentPage }) 
               Questionnaire
             </a>
           </li>
+          <li className={`nav-item ${currentPage === "dash" ? "active" : ""}`}>
+            <a
+              className="nav-link"
+              href="#"
+              onClick={(e) => {e.preventDefault(); setCurrentPage("dash");}}
+            >
+              Dashboard
+            </a>
+          </li>
+
           <li className="nav-item">
             <a className="nav-link" href="#" onClick={() => setCurrentPage("login")}>
               Login
