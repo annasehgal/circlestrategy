@@ -4,6 +4,11 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
 from .serializers import RegisterSerializer, UserSerializer
+from django.shortcuts import redirect
+
+
+def homepage(APIView):
+    return redirect('login')
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
