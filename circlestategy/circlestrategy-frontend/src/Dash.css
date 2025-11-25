@@ -175,6 +175,21 @@
   font-size: 0.9rem;
 }
 
+.composer-title-input {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 0.95rem;
+  margin-bottom: 0.6rem;
+}
+
+.post-title {
+  margin: 0 0 0.4rem 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 /* posts */
 .feed-content {
   margin-top: 0.5rem;

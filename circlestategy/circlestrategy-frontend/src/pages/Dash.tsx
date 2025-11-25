@@ -11,6 +11,7 @@ type Post = {
   id: number;
   communityId: number;
   author: string;
+  title: string;
   body: string;
   createdAt: string;
 };
@@ -32,6 +33,7 @@ const Dash = () => {
       id: 1,
       communityId: 1,
       author: "Alex",
+      title: "Best business strategy books?",
       body: "What are your favorite books on business strategy?",
       createdAt: "Today",
     },
@@ -39,27 +41,29 @@ const Dash = () => {
       id: 2,
       communityId: 2,
       author: "Jordan",
+      title: "Beginner investing strategy?",
       body: "Does anyone have a beginner-friendly investing strategy?",
       createdAt: "Yesterday",
     },
   ]);
 
-  const [selectedCommunityId, setSelectedCommunityId] = useState<number | null>(
-    null
-  );
+  const [selectedCommunityId, setSelectedCommunityId] =
+    useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isComposing, setIsComposing] = useState(false);
+  const [newPostTitle, setNewPostTitle] = useState("");
   const [newPostBody, setNewPostBody] = useState("");
   const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
-  const [composeCommunityId, setComposeCommunityId] = useState<number | null>(
-    null
-  );
+  const [composeCommunityId, setComposeCommunityId] =
+    useState<number | null>(null);
 
   // filter communities by search
   const filteredCommunities = useMemo(() => {
     const term = searchTerm.toLowerCase();
     if (!term) return communities;
-    return communities.filter((c) => c.name.toLowerCase().includes(term));
+    return communities.filter((c) =>
+      c.name.toLowerCase().includes(term)
+    );
   }, [communities, searchTerm]);
 
   const myCommunities = filteredCommunities.filter((c) => c.joined);
@@ -82,7 +86,8 @@ const Dash = () => {
       const matchesSearch =
         !term ||
         post.body.toLowerCase().includes(term) ||
-        post.author.toLowerCase().includes(term);
+        post.author.toLowerCase().includes(term) ||
+        post.title.toLowerCase().includes(term);
 
       const matchesFilter =
         feedFilter === "all" || myCommunityIds.has(post.communityId);
@@ -92,7 +97,7 @@ const Dash = () => {
   }, [posts, selectedCommunityId, searchTerm, feedFilter, communities]);
 
   const handleCreatePost = () => {
-    if (!newPostBody.trim()) return;
+    if (!newPostTitle.trim() || !newPostBody.trim()) return;
 
     const targetCommunityId =
       composeCommunityId ??
@@ -105,11 +110,13 @@ const Dash = () => {
       id: posts.length + 1,
       communityId: targetCommunityId,
       author: "You",
+      title: newPostTitle.trim(),
       body: newPostBody.trim(),
       createdAt: "Just now",
     };
 
     setPosts([newPost, ...posts]);
+    setNewPostTitle("");
     setNewPostBody("");
     setIsComposing(false);
     setComposeCommunityId(null);
@@ -209,6 +216,14 @@ const Dash = () => {
                 </label>
               </div>
 
+              <input
+                className="composer-title-input"
+                type="text"
+                placeholder="Add a short title..."
+                value={newPostTitle}
+                onChange={(e) => setNewPostTitle(e.target.value)}
+              />
+
               <textarea
                 placeholder="Share your thoughts or ask a question..."
                 value={newPostBody}
@@ -221,17 +236,21 @@ const Dash = () => {
                   className="btn-secondary"
                   onClick={() => {
                     setIsComposing(false);
+                    setNewPostTitle("");
                     setNewPostBody("");
                     setComposeCommunityId(null);
                   }}
                 >
                   Cancel
                 </button>
+
                 <button
                   type="button"
                   className="btn-primary"
                   onClick={handleCreatePost}
-                  disabled={!newPostBody.trim()}
+                  disabled={
+                    !newPostTitle.trim() || !newPostBody.trim()
+                  }
                 >
                   Post
                 </button>
@@ -271,17 +290,23 @@ const Dash = () => {
           ) : (
             filteredPosts.map((post) => {
               const communityName =
-                communities.find((c) => c.id === post.communityId)?.name ??
-                "Unknown";
+                communities.find(
+                  (c) => c.id === post.communityId
+                )?.name ?? "Unknown";
               return (
                 <article key={post.id} className="post-card">
                   <div className="post-meta">
-                    <span className="post-community">{communityName}</span>
+                    <span className="post-community">
+                      {communityName}
+                    </span>
                     <span className="post-author">
                       Posted by {post.author}
                     </span>
-                    <span className="post-time">{post.createdAt}</span>
+                    <span className="post-time">
+                      {post.createdAt}
+                    </span>
                   </div>
+                  <h3 className="post-title">{post.title}</h3>
                   <p className="post-body">{post.body}</p>
                 </article>
               );
