@@ -4,6 +4,7 @@ import "../Dash.css";
 type Community = {
   id: number;
   name: string;
+  joined: boolean;
 };
 
 type Post = {
@@ -20,10 +21,10 @@ type FeedFilter = "my" | "all";
 const Dash = () => {
   // some starter communities
   const [communities] = useState<Community[]>([
-    { id: 1, name: "Business Strategy" },
-    { id: 2, name: "Investing" },
-    { id: 3, name: "Local Meetups" },
-    { id: 4, name: "Photography" },
+    { id: 1, name: "Business Strategy", joined: true },
+    { id: 2, name: "Investing", joined: true },
+    { id: 3, name: "Local Meetups", joined: false },
+    { id: 4, name: "Photography", joined: false },
   ]);
 
   // some starter posts
@@ -51,21 +52,28 @@ const Dash = () => {
   const [isComposing, setIsComposing] = useState(false);
   const [newPostBody, setNewPostBody] = useState("");
   const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
+  
+
 
 
   // filter communities by search
-  const filteredCommunities = useMemo(() => {
+    const filteredCommunities = useMemo(() => {
     const term = searchTerm.toLowerCase();
     if (!term) return communities;
     return communities.filter((c) => c.name.toLowerCase().includes(term));
   }, [communities, searchTerm]);
 
+  const myCommunities = filteredCommunities.filter(c => c.joined);
+  const otherCommunities = filteredCommunities.filter(c => !c.joined);
+
   // filter posts by search + selected community
 const filteredPosts = useMemo(() => {
   const term = searchTerm.toLowerCase();
 
-  // communities considered “mine” – later this can be user-specific
-  const myCommunityIds = new Set(communities.map((c) => c.id));
+  // only joined communities count as "my communities"
+  const myCommunityIds = new Set(
+    communities.filter(c => c.joined).map(c => c.id)
+  );
 
   return posts.filter((post) => {
     const matchesCommunitySelection =
@@ -76,9 +84,6 @@ const filteredPosts = useMemo(() => {
       post.body.toLowerCase().includes(term) ||
       post.author.toLowerCase().includes(term);
 
-    // filter mode:
-    // "my"  -> only posts in my communities
-    // "all" -> posts from anywhere
     const matchesFilter =
       feedFilter === "all" || myCommunityIds.has(post.communityId);
 
@@ -111,13 +116,12 @@ const filteredPosts = useMemo(() => {
     <div className="dashboard-container">
       {/* LEFT SIDEBAR */}
       <aside className="sidebar">
-        <h3>Your Communities</h3>
-
-        {filteredCommunities.length === 0 ? (
-          <p className="empty-sidebar-msg">No communities match that search.</p>
+        <h3>My Communities</h3>
+        {myCommunities.length === 0 ? (
+          <p className="empty-sidebar-msg">You haven't joined any communities yet.</p>
         ) : (
           <ul>
-            {filteredCommunities.map((community) => (
+            {myCommunities.map((community) => (
               <li
                 key={community.id}
                 className={
@@ -131,8 +135,25 @@ const filteredPosts = useMemo(() => {
           </ul>
         )}
 
+        <h4 className="sidebar-subheading">Discover Communities</h4>
+        {otherCommunities.length === 0 ? (
+          <p className="empty-sidebar-msg">No more communities to discover yet.</p>
+        ) : (
+          <ul>
+            {otherCommunities.map((community) => (
+              <li
+                key={community.id}
+                onClick={() => setSelectedCommunityId(community.id)}
+              >
+                {community.name}
+              </li>
+            ))}
+          </ul>
+        )}
+
         <button className="join-btn">+ Create / Join Community</button>
       </aside>
+
 
       {/* MAIN FEED */}
       <main className="feed">
