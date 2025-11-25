@@ -63,6 +63,28 @@
   max-width: 800px;
 }
 
+.feed-toggle {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.toggle-btn {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #ccc;
+  background: #f5f5f5;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.toggle-btn.active {
+  background: #3d5afe;
+  color: white;
+  border-color: #3d5afe;
+}
+
+
 /* search bar */
 .search-bar {
   margin-bottom: 1.2rem;

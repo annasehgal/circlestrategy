@@ -14,6 +14,9 @@ type Post = {
   createdAt: string;
 };
 
+type FeedFilter = "my" | "all";
+
+
 const Dash = () => {
   // some starter communities
   const [communities] = useState<Community[]>([
@@ -47,6 +50,8 @@ const Dash = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [isComposing, setIsComposing] = useState(false);
   const [newPostBody, setNewPostBody] = useState("");
+  const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
+
 
   // filter communities by search
   const filteredCommunities = useMemo(() => {
@@ -56,18 +61,31 @@ const Dash = () => {
   }, [communities, searchTerm]);
 
   // filter posts by search + selected community
-  const filteredPosts = useMemo(() => {
-    const term = searchTerm.toLowerCase();
-    return posts.filter((post) => {
-      const matchesCommunity =
-        selectedCommunityId === null || post.communityId === selectedCommunityId;
-      const matchesSearch =
-        !term ||
-        post.body.toLowerCase().includes(term) ||
-        post.author.toLowerCase().includes(term);
-      return matchesCommunity && matchesSearch;
-    });
-  }, [posts, selectedCommunityId, searchTerm]);
+const filteredPosts = useMemo(() => {
+  const term = searchTerm.toLowerCase();
+
+  // communities considered “mine” – later this can be user-specific
+  const myCommunityIds = new Set(communities.map((c) => c.id));
+
+  return posts.filter((post) => {
+    const matchesCommunitySelection =
+      selectedCommunityId === null || post.communityId === selectedCommunityId;
+
+    const matchesSearch =
+      !term ||
+      post.body.toLowerCase().includes(term) ||
+      post.author.toLowerCase().includes(term);
+
+    // filter mode:
+    // "my"  -> only posts in my communities
+    // "all" -> posts from anywhere
+    const matchesFilter =
+      feedFilter === "all" || myCommunityIds.has(post.communityId);
+
+    return matchesCommunitySelection && matchesSearch && matchesFilter;
+  });
+}, [posts, selectedCommunityId, searchTerm, feedFilter, communities]);
+
 
   const handleCreatePost = () => {
     if (!newPostBody.trim()) return;
@@ -128,6 +146,8 @@ const Dash = () => {
           />
         </div>
 
+
+
         {/* New Post Button + Composer */}
         <div className="composer-wrapper">
           {!isComposing ? (
@@ -172,6 +192,23 @@ const Dash = () => {
             </div>
           )}
         </div>
+
+      <div className="feed-toggle">
+        <button
+          type="button"
+          className={`toggle-btn ${feedFilter === "my" ? "active" : ""}`}
+          onClick={() => setFeedFilter("my")}
+        >
+          My communities
+        </button>
+        <button
+          type="button"
+          className={`toggle-btn ${feedFilter === "all" ? "active" : ""}`}
+          onClick={() => setFeedFilter("all")}
+        >
+          All posts
+        </button>
+      </div>
 
         {/* Feed Section */}
         <div className="feed-content">
