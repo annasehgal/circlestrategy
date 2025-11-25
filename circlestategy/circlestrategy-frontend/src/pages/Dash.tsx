@@ -17,7 +17,6 @@ type Post = {
 
 type FeedFilter = "my" | "all";
 
-
 const Dash = () => {
   // some starter communities
   const [communities] = useState<Community[]>([
@@ -52,56 +51,59 @@ const Dash = () => {
   const [isComposing, setIsComposing] = useState(false);
   const [newPostBody, setNewPostBody] = useState("");
   const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
-  
-
-
+  const [composeCommunityId, setComposeCommunityId] = useState<number | null>(
+    null
+  );
 
   // filter communities by search
-    const filteredCommunities = useMemo(() => {
+  const filteredCommunities = useMemo(() => {
     const term = searchTerm.toLowerCase();
     if (!term) return communities;
     return communities.filter((c) => c.name.toLowerCase().includes(term));
   }, [communities, searchTerm]);
 
-  const myCommunities = filteredCommunities.filter(c => c.joined);
-  const otherCommunities = filteredCommunities.filter(c => !c.joined);
+  const myCommunities = filteredCommunities.filter((c) => c.joined);
+  const otherCommunities = filteredCommunities.filter((c) => !c.joined);
 
-  // filter posts by search + selected community
-const filteredPosts = useMemo(() => {
-  const term = searchTerm.toLowerCase();
+  // filter posts by search + selected community + filter
+  const filteredPosts = useMemo(() => {
+    const term = searchTerm.toLowerCase();
 
-  // only joined communities count as "my communities"
-  const myCommunityIds = new Set(
-    communities.filter(c => c.joined).map(c => c.id)
-  );
+    // only joined communities count as "my communities"
+    const myCommunityIds = new Set(
+      communities.filter((c) => c.joined).map((c) => c.id)
+    );
 
-  return posts.filter((post) => {
-    const matchesCommunitySelection =
-      selectedCommunityId === null || post.communityId === selectedCommunityId;
+    return posts.filter((post) => {
+      const matchesCommunitySelection =
+        selectedCommunityId === null ||
+        post.communityId === selectedCommunityId;
 
-    const matchesSearch =
-      !term ||
-      post.body.toLowerCase().includes(term) ||
-      post.author.toLowerCase().includes(term);
+      const matchesSearch =
+        !term ||
+        post.body.toLowerCase().includes(term) ||
+        post.author.toLowerCase().includes(term);
 
-    const matchesFilter =
-      feedFilter === "all" || myCommunityIds.has(post.communityId);
+      const matchesFilter =
+        feedFilter === "all" || myCommunityIds.has(post.communityId);
 
-    return matchesCommunitySelection && matchesSearch && matchesFilter;
-  });
-}, [posts, selectedCommunityId, searchTerm, feedFilter, communities]);
-
+      return matchesCommunitySelection && matchesSearch && matchesFilter;
+    });
+  }, [posts, selectedCommunityId, searchTerm, feedFilter, communities]);
 
   const handleCreatePost = () => {
     if (!newPostBody.trim()) return;
 
-    // if no community selected, just use the first one
-    const communityId =
-      selectedCommunityId ?? (communities[0] ? communities[0].id : 1);
+    const targetCommunityId =
+      composeCommunityId ??
+      selectedCommunityId ??
+      (communities[0]?.id ?? null);
+
+    if (!targetCommunityId) return; // nothing to post to
 
     const newPost: Post = {
       id: posts.length + 1,
-      communityId,
+      communityId: targetCommunityId,
       author: "You",
       body: newPostBody.trim(),
       createdAt: "Just now",
@@ -110,6 +112,7 @@ const filteredPosts = useMemo(() => {
     setPosts([newPost, ...posts]);
     setNewPostBody("");
     setIsComposing(false);
+    setComposeCommunityId(null);
   };
 
   return (
@@ -118,14 +121,18 @@ const filteredPosts = useMemo(() => {
       <aside className="sidebar">
         <h3>My Communities</h3>
         {myCommunities.length === 0 ? (
-          <p className="empty-sidebar-msg">You haven't joined any communities yet.</p>
+          <p className="empty-sidebar-msg">
+            You haven't joined any communities yet.
+          </p>
         ) : (
           <ul>
             {myCommunities.map((community) => (
               <li
                 key={community.id}
                 className={
-                  community.id === selectedCommunityId ? "active-community" : ""
+                  community.id === selectedCommunityId
+                    ? "active-community"
+                    : ""
                 }
                 onClick={() => setSelectedCommunityId(community.id)}
               >
@@ -137,7 +144,9 @@ const filteredPosts = useMemo(() => {
 
         <h4 className="sidebar-subheading">Discover Communities</h4>
         {otherCommunities.length === 0 ? (
-          <p className="empty-sidebar-msg">No more communities to discover yet.</p>
+          <p className="empty-sidebar-msg">
+            No more communities to discover yet.
+          </p>
         ) : (
           <ul>
             {otherCommunities.map((community) => (
@@ -154,7 +163,6 @@ const filteredPosts = useMemo(() => {
         <button className="join-btn">+ Create / Join Community</button>
       </aside>
 
-
       {/* MAIN FEED */}
       <main className="feed">
         {/* Top Search Bar */}
@@ -166,8 +174,6 @@ const filteredPosts = useMemo(() => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-
-
 
         {/* New Post Button + Composer */}
         <div className="composer-wrapper">
@@ -181,15 +187,34 @@ const filteredPosts = useMemo(() => {
             </button>
           ) : (
             <div className="composer">
+              <div className="composer-meta">
+                <label>
+                  Posting to:
+                  <select
+                    value={
+                      composeCommunityId ??
+                      selectedCommunityId ??
+                      (communities[0]?.id ?? "")
+                    }
+                    onChange={(e) =>
+                      setComposeCommunityId(Number(e.target.value))
+                    }
+                  >
+                    {communities.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} {c.joined ? "(joined)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
               <textarea
-                placeholder={
-                  selectedCommunityId
-                    ? "Write a post for this community..."
-                    : "Write a post (will go to your first community)..."
-                }
+                placeholder="Share your thoughts or ask a question..."
                 value={newPostBody}
                 onChange={(e) => setNewPostBody(e.target.value)}
               />
+
               <div className="composer-actions">
                 <button
                   type="button"
@@ -197,6 +222,7 @@ const filteredPosts = useMemo(() => {
                   onClick={() => {
                     setIsComposing(false);
                     setNewPostBody("");
+                    setComposeCommunityId(null);
                   }}
                 >
                   Cancel
@@ -214,22 +240,27 @@ const filteredPosts = useMemo(() => {
           )}
         </div>
 
-      <div className="feed-toggle">
-        <button
-          type="button"
-          className={`toggle-btn ${feedFilter === "my" ? "active" : ""}`}
-          onClick={() => setFeedFilter("my")}
-        >
-          My communities
-        </button>
-        <button
-          type="button"
-          className={`toggle-btn ${feedFilter === "all" ? "active" : ""}`}
-          onClick={() => setFeedFilter("all")}
-        >
-          All posts
-        </button>
-      </div>
+        {/* My communities / All posts toggle */}
+        <div className="feed-toggle">
+          <button
+            type="button"
+            className={`toggle-btn ${
+              feedFilter === "my" ? "active" : ""
+            }`}
+            onClick={() => setFeedFilter("my")}
+          >
+            My communities
+          </button>
+          <button
+            type="button"
+            className={`toggle-btn ${
+              feedFilter === "all" ? "active" : ""
+            }`}
+            onClick={() => setFeedFilter("all")}
+          >
+            All posts
+          </button>
+        </div>
 
         {/* Feed Section */}
         <div className="feed-content">
@@ -246,7 +277,9 @@ const filteredPosts = useMemo(() => {
                 <article key={post.id} className="post-card">
                   <div className="post-meta">
                     <span className="post-community">{communityName}</span>
-                    <span className="post-author">Posted by {post.author}</span>
+                    <span className="post-author">
+                      Posted by {post.author}
+                    </span>
                     <span className="post-time">{post.createdAt}</span>
                   </div>
                   <p className="post-body">{post.body}</p>
@@ -261,3 +294,4 @@ const filteredPosts = useMemo(() => {
 };
 
 export default Dash;
+
