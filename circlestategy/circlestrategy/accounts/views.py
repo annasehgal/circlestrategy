@@ -8,6 +8,8 @@ from django.shortcuts import redirect
 from django.conf import settings
 from django.http import HttpResponse
 import requests
+from .serializers import RegisterSerializer, UserSerializer, ProfileSerializer
+from .models import Profile
 
 # def homepage(APIView):
 #     return redirect('login')
@@ -51,6 +53,19 @@ class UserView(APIView):
         serializer = UserSerializer(request.user)
         return Response(serializer.data)
     
+class QuestionnaireView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    def get(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        return Response(ProfileSerializer(profile).data)
+    
+    def post(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        profile.questionnaire = request.data
+        profile.has_completed_questionnaire = True
+        profile.save()
+        return Response(ProfileSerializer(profile).data)
+
 class ServerInfoView(APIView):
     permission_classes = [permissions.AllowAny]
     def get(self, request):
