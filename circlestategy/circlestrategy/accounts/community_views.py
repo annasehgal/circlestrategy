@@ -2,21 +2,17 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import permissions
 
-
 class CommunityView(APIView):
     permission_classes = [permissions.AllowAny]
-
     def get(self, request):
         return Response([
             {"id": 1, "name": "Business Strategy", "joined": False},
             {"id": 2, "name": "Investing", "joined": False},
-            {"id": 3, "name": "Coding Circle", "joined": False}
+            {"id": 3, "name": "Local Meetups", "joined": False},
         ])
-
 
 class PostView(APIView):
     permission_classes = [permissions.AllowAny]
-
     def get(self, request):
         return Response([
             {
