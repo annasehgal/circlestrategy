@@ -1,6 +1,8 @@
 import { useState } from "react";
 import "../Questionnaire.css";
+import api from "../api/axios";
 
+type Props = { onComplete: () => void };
 
 type FormData = {
   role: string;
@@ -11,7 +13,7 @@ type FormData = {
   spaces: string[];
 };
 
-const Questionnaire: React.FC = () => {
+const Questionnaire: React.FC<Props> = ({ onComplete }) => {
   const [step, setStep] = useState(1);
   const [data, setData] = useState<FormData>({
     role: "",
@@ -43,11 +45,18 @@ const Questionnaire: React.FC = () => {
     if (step > 1) setStep(step - 1);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Questionnaire submitted:", data);
-    alert("Thanks! Your preferences have been saved.");
-    // later: send to backend
+    try {
+      await api.post("/profile/questionnaire/", data);
+      console.log("Questionnaire submitted:", data);
+      alert("Thanks! Your preferences have been saved.");
+      // later: send to backend
+      onComplete();
+    } catch (err) {
+      console.error(err);
+      alert("Could not save your preferences. Please try again.");
+    }
   };
 
   const canNext = () => {

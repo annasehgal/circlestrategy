@@ -22,6 +22,7 @@ load_dotenv(BASE_DIR / ".env")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
+CODESPACE_NAME = os.getenv("CODESPACE_NAME")
 
 # using dotenv i moved it to .env 
 SECRET_KEY = os.getenv("SECRET_KEY") or get_random_secret_key()
@@ -29,19 +30,44 @@ SECRET_KEY = os.getenv("SECRET_KEY") or get_random_secret_key()
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "True").lower() in ("true", "1", "t")
 
-ALLOWED_HOSTS = ['*']
+# ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS: list[str] = ["*"]
 
-if os.getenv("CODESPACE_NAME"):
-    ALLOWED_HOSTS.append(f"{os.getenv('CODESPACE_NAME')}-8000.githubpreview.dev")
 
-CSRF_TRUSTED_ORIGINS = [
+if CODESPACE_NAME:
+    backend_host = f"{CODESPACE_NAME}-8000.app.github.dev"
+    ALLOWED_HOSTS.append(backend_host)
+
+# CSRF_TRUSTED_ORIGINS = [
+CSRF_TRUSTED_ORIGINS: list[str] = [
     'https://localhost:8000',
     'https://localhost:80',
-    f"https://{os.getenv('CODESPACE_NAME')}-8000.githubpreview.dev",
+    # f"https://{os.getenv('CODESPACE_NAME')}-8000.githubpreview.dev",
+    # f"https://{os.getenv('CODESPACE_NAME')}-8000.app.github.dev",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
 
+if CODESPACE_NAME:
+    backend_host = f"{CODESPACE_NAME}-8000.app.github.dev"
+    frontend_host = f"{CODESPACE_NAME}-5173.app.github.dev"
+    CSRF_TRUSTED_ORIGINS.extend(
+        [
+            f"https://{backend_host}",
+            f"https://{frontend_host}",
+        ]
+    )
+
+CORS_ALLOW_ALL_ORIGINS = True
+
+CORS_ALLOWED_ORIGINS: list[str] = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+if CODESPACE_NAME:
+    frontend_host = f"{CODESPACE_NAME}-5173.app.github.dev"
+    CORS_ALLOWED_ORIGINS.append(f"https://{frontend_host}")
 # Application definition
 
 INSTALLED_APPS = [
@@ -145,12 +171,17 @@ SIMPLE_JWT = {
 
 # https://stackoverflow.com/questions/44037474/cors-error-while-consuming-calling-rest-api-with-react
 # CORS_ALLOW_ALL_ORIGINS = True - THIS IS BAD PRATICE  (only for dev stuff i guess)
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+# CORS_ALLOW_ALL_ORIGINS = True
+# CORS_ALLOWED_ORIGINS = [
+#     "http://localhost:5173",
+#     "http://127.0.0.1:5173",
+# ]
 
 
+# if os.getenv("CODESPACE_NAME"):
+#     CORS_ALLOWED_ORIGINS.append(
+#         f"https://{os.getenv('CODESPACE_NAME')}-5173.githubpreview.dev"
+#     )
 
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
@@ -168,7 +199,12 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
 STATIC_URL = "static/"
-STATICFILES_DIRS = [BASE_DIR / "static", BASE_DIR.parent / "circlestategy-frontend" / "build" / "static"]
+# STATICFILES_DIRS = [BASE_DIR / "static", BASE_DIR.parent / "circlestategy-frontend" / "build" / "static"]
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+    # frontend build npm run build output
+    BASE_DIR.parent / "circlestrategy-frontend" / "build" / "static",
+]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
