@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import api from "../api/axios";
 import "../Dash.css";
 
 type Community = {
@@ -19,32 +20,31 @@ type Post = {
 type FeedFilter = "my" | "all";
 
 const Dash = () => {
-  // some starter communities
-  const [communities] = useState<Community[]>([
-    { id: 1, name: "Business Strategy", joined: true },
-    { id: 2, name: "Investing", joined: true },
-    { id: 3, name: "Local Meetups", joined: false },
-    { id: 4, name: "Photography", joined: false },
+  // communities & posts could be fetched from backend instead of hardcoded
+  const [communities, setCommunities] = useState<Community[]>([
+    // { id: 1, name: "Business Strategy", joined: true },
+    // { id: 2, name: "Investing", joined: true },
+    // { id: 3, name: "Local Meetups", joined: false },
+    // { id: 4, name: "Photography", joined: false },
   ]);
 
-  // some starter posts
   const [posts, setPosts] = useState<Post[]>([
-    {
-      id: 1,
-      communityId: 1,
-      author: "Alex",
-      title: "Best business strategy books?",
-      body: "What are your favorite books on business strategy?",
-      createdAt: "Today",
-    },
-    {
-      id: 2,
-      communityId: 2,
-      author: "Jordan",
-      title: "Beginner investing strategy?",
-      body: "Does anyone have a beginner-friendly investing strategy?",
-      createdAt: "Yesterday",
-    },
+    // {
+    //   id: 1,
+    //   communityId: 1,
+    //   author: "Alex",
+    //   title: "Best business strategy books?",
+    //   body: "What are your favorite books on business strategy?",
+    //   createdAt: "Today",
+    // },
+    // {
+    //   id: 2,
+    //   communityId: 2,
+    //   author: "Jordan",
+    //   title: "Beginner investing strategy?",
+    //   body: "Does anyone have a beginner-friendly investing strategy?",
+    //   createdAt: "Yesterday",
+    // },
   ]);
 
   const [selectedCommunityId, setSelectedCommunityId] =
@@ -57,7 +57,12 @@ const Dash = () => {
   const [composeCommunityId, setComposeCommunityId] =
     useState<number | null>(null);
 
-  // filter communities by search
+  useEffect(() => {
+    api.get("/communities/").then(res => setCommunities(res.data));
+    api.get("/posts/").then(res => setPosts(res.data));
+  }, []);
+
+  // filter communities by search term
   const filteredCommunities = useMemo(() => {
     const term = searchTerm.toLowerCase();
     if (!term) return communities;
@@ -69,11 +74,9 @@ const Dash = () => {
   const myCommunities = filteredCommunities.filter((c) => c.joined);
   const otherCommunities = filteredCommunities.filter((c) => !c.joined);
 
-  // filter posts by search + selected community + filter
+  // filter posts based on selected community, search term, and feed filter
   const filteredPosts = useMemo(() => {
     const term = searchTerm.toLowerCase();
-
-    // only joined communities count as "my communities"
     const myCommunityIds = new Set(
       communities.filter((c) => c.joined).map((c) => c.id)
     );
@@ -96,7 +99,7 @@ const Dash = () => {
     });
   }, [posts, selectedCommunityId, searchTerm, feedFilter, communities]);
 
-  const handleCreatePost = () => {
+  const handleCreatePost = async () => {
     if (!newPostTitle.trim() || !newPostBody.trim()) return;
 
     const targetCommunityId =
@@ -104,23 +107,67 @@ const Dash = () => {
       selectedCommunityId ??
       (communities[0]?.id ?? null);
 
-    if (!targetCommunityId) return; // nothing to post to
+    if (!targetCommunityId) {
+    alert("You need to create or join a community before posting.");
+    return;
+  }
 
-    const newPost: Post = {
-      id: posts.length + 1,
-      communityId: targetCommunityId,
-      author: "You",
-      title: newPostTitle.trim(),
-      body: newPostBody.trim(),
-      createdAt: "Just now",
-    };
+    // const newPost: Post = {
+    //   id: posts.length + 1, // in real app, backend assigns ID
+    //   communityId: targetCommunityId,
+    //   author: "You",
+    //   title: newPostTitle.trim(),
+    //   body: newPostBody.trim(),
+    //   createdAt: "Just now", // replace with timestamp if needed
+    // };
 
-    setPosts([newPost, ...posts]);
-    setNewPostTitle("");
-    setNewPostBody("");
-    setIsComposing(false);
-    setComposeCommunityId(null);
+    // setPosts([newPost, ...posts]);
+    // setNewPostTitle("");
+    // setNewPostBody("");
+    // setIsComposing(false);
+    // setComposeCommunityId(null);
+    try {
+      const res = await api.post("/posts/", {
+        community: targetCommunityId,
+        title: newPostTitle.trim(),
+        body: newPostBody.trim(),
+      });
+      const createdPost: Post = res.data;
+      setPosts((prev) => [createdPost, ...prev]);
+      setNewPostTitle("");
+      setNewPostBody("");
+      setIsComposing(false);
+      setComposeCommunityId(null);
+    } catch (err) {
+      console.error(err);
+      alert("Could not create post. Are you logged in?");
+    }
+
+
   };
+
+  // const handleJoinCommunity = (communityId: number) => {
+  //   setCommunities((prev) =>
+  //     prev.map((c) =>
+  //       c.id === communityId ? { ...c, joined: true } : c
+  //     )
+  //   );
+
+
+  // };
+
+    const handleJoinCommunity = async (communityId: number) => {
+    try {
+      await api.post(`/communities/${communityId}/join/`);
+      setCommunities((prev) =>
+        prev.map((c) =>
+          c.id === communityId ? { ...c, joined: true } : c
+        )
+      );
+    } catch (err) {
+      console.error(err);
+      alert("Could not join community. Are you logged in?"); }
+    };
 
   return (
     <div className="dashboard-container">
@@ -161,13 +208,19 @@ const Dash = () => {
                 key={community.id}
                 onClick={() => setSelectedCommunityId(community.id)}
               >
-                {community.name}
+                {community.name}{" "}
+                <button
+                  className="join-small-btn"
+                  onClick={() => handleJoinCommunity(community.id)}
+                >
+                  Join
+                </button>
               </li>
             ))}
           </ul>
         )}
-
-        <button className="join-btn">+ Create / Join Community</button>
+        {/* we will determine communities by questionnaire - no creation */}
+        {/* <button className="join-btn">+ Create Community</button>  */}
       </aside>
 
       {/* MAIN FEED */}
@@ -248,9 +301,7 @@ const Dash = () => {
                   type="button"
                   className="btn-primary"
                   onClick={handleCreatePost}
-                  disabled={
-                    !newPostTitle.trim() || !newPostBody.trim()
-                  }
+                  disabled={!newPostTitle.trim() || !newPostBody.trim()}
                 >
                   Post
                 </button>
@@ -263,18 +314,14 @@ const Dash = () => {
         <div className="feed-toggle">
           <button
             type="button"
-            className={`toggle-btn ${
-              feedFilter === "my" ? "active" : ""
-            }`}
+            className={`toggle-btn ${feedFilter === "my" ? "active" : ""}`}
             onClick={() => setFeedFilter("my")}
           >
             My communities
           </button>
           <button
             type="button"
-            className={`toggle-btn ${
-              feedFilter === "all" ? "active" : ""
-            }`}
+            className={`toggle-btn ${feedFilter === "all" ? "active" : ""}`}
             onClick={() => setFeedFilter("all")}
           >
             All posts
@@ -290,21 +337,14 @@ const Dash = () => {
           ) : (
             filteredPosts.map((post) => {
               const communityName =
-                communities.find(
-                  (c) => c.id === post.communityId
-                )?.name ?? "Unknown";
+                communities.find((c) => c.id === post.communityId)?.name ??
+                "Unknown";
               return (
                 <article key={post.id} className="post-card">
                   <div className="post-meta">
-                    <span className="post-community">
-                      {communityName}
-                    </span>
-                    <span className="post-author">
-                      Posted by {post.author}
-                    </span>
-                    <span className="post-time">
-                      {post.createdAt}
-                    </span>
+                    <span className="post-community">{communityName}</span>
+                    <span className="post-author">Posted by {post.author}</span>
+                    <span className="post-time">{post.createdAt}</span>
                   </div>
                   <h3 className="post-title">{post.title}</h3>
                   <p className="post-body">{post.body}</p>
@@ -319,4 +359,3 @@ const Dash = () => {
 };
 
 export default Dash;
-
