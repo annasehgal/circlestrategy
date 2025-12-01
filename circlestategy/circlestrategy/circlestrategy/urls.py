@@ -21,6 +21,7 @@ from django.urls import path, include
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("", include("accounts.urls")),
+    # path("", include("accounts.urls")),
     # path('', landing_page, name='landing'),
+    path("api/", include("accounts.urls")), 
 ]
