@@ -1,11 +1,12 @@
+import React from "react";
 
-
-const Home = () => {
+const Home: React.FC = () => {
   return (
-    <div>
-      <h1>Welcome!</h1>
+    <div className="text-center">
+      <h1 className="mt-4">Welcome to CircleStrategy</h1>
+      <p className="lead">Connect with local learners, mentors, and businesses.</p>
     </div>
-  )
-}
+  );
+};
 
 export default Home
