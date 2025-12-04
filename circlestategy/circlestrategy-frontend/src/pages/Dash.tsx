@@ -19,7 +19,7 @@ type Post = {
 type FeedFilter = "my" | "all";
 
 const Dash = () => {
-  // some starter communities
+  // Communities
   const [communities, setCommunities] = useState<Community[]>([
     { id: 1, name: "Business Strategy", joined: true },
     { id: 2, name: "Investing", joined: true },
@@ -27,7 +27,7 @@ const Dash = () => {
     { id: 4, name: "Photography", joined: false },
   ]);
 
-  // some starter posts
+  // Posts
   const [posts, setPosts] = useState<Post[]>([
     {
       id: 1,
@@ -47,30 +47,33 @@ const Dash = () => {
     },
   ]);
 
+  // UI state
   const [selectedCommunityId, setSelectedCommunityId] = useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isComposing, setIsComposing] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState("");
   const [newPostBody, setNewPostBody] = useState("");
-  const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
   const [composeCommunityId, setComposeCommunityId] = useState<number | null>(null);
-  const [communityNameInput, setCommunityNameInput] = useState("");
-  const handleCreateCommunity = () => {
-  const name = communityNameInput.trim();
-  if (!name) return;
+  const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
 
-  const newCommunity: Community = {
-    id: communities.length + 1,
-    name,
-    joined: true, // new community should be joined automatically
+  // Create community
+  const [communityNameInput, setCommunityNameInput] = useState("");
+
+  const handleCreateCommunity = () => {
+    const name = communityNameInput.trim();
+    if (!name) return;
+
+    const newCommunity: Community = {
+      id: Date.now(),
+      name,
+      joined: true,
+    };
+
+    setCommunities([...communities, newCommunity]);
+    setCommunityNameInput("");
   };
 
-  // update the communities list
-  setCommunities([...communities, newCommunity]);
-
-  // reset input
-  setCommunityNameInput("");
-};
+  // Join / Leave community
   const toggleJoinCommunity = (id: number) => {
     setCommunities(prev =>
       prev.map(c =>
@@ -78,51 +81,45 @@ const Dash = () => {
       )
     );
   };
-  const [applyingPost, setApplyingPost] = useState<Post | null>(null);
-  const [applyText, setApplyText] = useState("");
-  const [applyResult, setApplyResult] = useState("");
 
-
-
-  // filter communities by search
+  // Search communities
   const filteredCommunities = useMemo(() => {
     const term = searchTerm.toLowerCase();
     if (!term) return communities;
-    return communities.filter((c) =>
-      c.name.toLowerCase().includes(term)
-    );
+    return communities.filter((c) => c.name.toLowerCase().includes(term));
   }, [communities, searchTerm]);
 
   const myCommunities = filteredCommunities.filter((c) => c.joined);
   const otherCommunities = filteredCommunities.filter((c) => !c.joined);
 
-  // filter posts by search + selected community + filter
+  // Filter posts
   const filteredPosts = useMemo(() => {
     const term = searchTerm.toLowerCase();
 
-    // only joined communities count as "my communities"
-    const myCommunityIds = new Set(
-      communities.filter((c) => c.joined).map((c) => c.id)
-    );
-
     return posts.filter((post) => {
-      const matchesCommunitySelection =
-        selectedCommunityId === null ||
-        post.communityId === selectedCommunityId;
+      const matchesTitle = post.title.toLowerCase().includes(term);
+      const matchesBody = post.body.toLowerCase().includes(term);
+      const matchesAuthor = post.author.toLowerCase().includes(term);
 
-      const matchesSearch =
-        !term ||
-        post.body.toLowerCase().includes(term) ||
-        post.author.toLowerCase().includes(term) ||
-        post.title.toLowerCase().includes(term);
+      const matchesSearch = !term || matchesTitle || matchesBody || matchesAuthor;
+
+      // OPTION A BEHAVIOR:
+      // If a community is selected → show ONLY that community’s posts
+      const matchesSelectedCommunity =
+        selectedCommunityId === null || post.communityId === selectedCommunityId;
+
+      // "my communities" filter
+      const isInMyCommunities =
+        communities.find(c => c.id === post.communityId)?.joined ?? false;
 
       const matchesFilter =
-        feedFilter === "all" || myCommunityIds.has(post.communityId);
+        feedFilter === "all" || isInMyCommunities;
 
-      return matchesCommunitySelection && matchesSearch && matchesFilter;
+      return matchesSearch && matchesSelectedCommunity && matchesFilter;
     });
   }, [posts, selectedCommunityId, searchTerm, feedFilter, communities]);
 
+  // Create post
   const handleCreatePost = () => {
     if (!newPostTitle.trim() || !newPostBody.trim()) return;
 
@@ -131,10 +128,10 @@ const Dash = () => {
       selectedCommunityId ??
       (communities[0]?.id ?? null);
 
-    if (!targetCommunityId) return; // nothing to post to
+    if (!targetCommunityId) return;
 
     const newPost: Post = {
-      id: posts.length + 1,
+      id: Date.now(),
       communityId: targetCommunityId,
       author: "You",
       title: newPostTitle.trim(),
@@ -154,69 +151,41 @@ const Dash = () => {
       {/* LEFT SIDEBAR */}
       <aside className="sidebar">
         <h3>My Communities</h3>
-        {myCommunities.length === 0 ? (
-          <p className="empty-sidebar-msg">
-            You haven't joined any communities yet.
-          </p>
-        ) : (
-          <ul>
-            {myCommunities.map((community) => (
-              <li
-                key={community.id}
-                className={
-                  community.id === selectedCommunityId ? "active-community" : ""
-                }
-              >
-                {/* Clicking the name selects the community */}
-                <span onClick={() => setSelectedCommunityId(community.id)}>
-                  {community.name}
-                </span>
+        <ul>
+          {myCommunities.map((c) => (
+            <li key={c.id} className={selectedCommunityId === c.id ? "active-community" : ""}>
+              <span onClick={() => setSelectedCommunityId(c.id)}>{c.name}</span>
 
-                {/* ⭐ ADD THIS — Leave community */}
-                <button
-                  className="leave-btn"
-                  onClick={() => toggleJoinCommunity(community.id)}
-                >
-                  ❌
-                </button>
-              </li>
-            ))}
-          </ul>
-
-        )}
+              {/* Unjoin button */}
+              <button className="leave-btn" onClick={() => toggleJoinCommunity(c.id)}>
+                ❌
+              </button>
+            </li>
+          ))}
+        </ul>
 
         <h4 className="sidebar-subheading">Discover Communities</h4>
-        {otherCommunities.length === 0 ? (
-          <p className="empty-sidebar-msg">
-            No more communities to discover yet.
-          </p>
-        ) : (
-          <ul>
-            {otherCommunities.map((community) => (
-              <li key={community.id}>
-                <span
-                  className="community-name"
-                  onClick={() => setSelectedCommunityId(community.id)}
-                >
-                  {community.name}
-                </span>
+        <ul>
+          {otherCommunities.map((c) => (
+            <li key={c.id}>
+              <span onClick={() => setSelectedCommunityId(c.id)}>{c.name}</span>
 
-                <button
-                  className="heart-btn"
-                  onClick={() => {
-                    const updated = communities.map((c) =>
-                      c.id === community.id ? { ...c, joined: true } : c
-                    );
-                    setCommunities(updated);
-                  }}
-                >
-                  ❤️
-                </button>
-              </li>
-            ))}
-
-          </ul>
-        )}
+              {/* Join button */}
+              <button
+                className="heart-btn"
+                onClick={() =>
+                  setCommunities(prev =>
+                    prev.map(comm =>
+                      comm.id === c.id ? { ...comm, joined: true } : comm
+                    )
+                  )
+                }
+              >
+                ❤️
+              </button>
+            </li>
+          ))}
+        </ul>
 
         <div className="create-community">
           <input
@@ -225,12 +194,7 @@ const Dash = () => {
             value={communityNameInput}
             onChange={(e) => setCommunityNameInput(e.target.value)}
           />
-          
-          <button
-            className="join-btn"
-            type="button"
-            onClick={handleCreateCommunity}
-          >
+          <button className="join-btn" onClick={handleCreateCommunity}>
             + Create Community
           </button>
         </div>
@@ -238,7 +202,7 @@ const Dash = () => {
 
       {/* MAIN FEED */}
       <main className="feed">
-        {/* Top Search Bar */}
+        {/* Search */}
         <div className="search-bar">
           <input
             type="text"
@@ -248,39 +212,31 @@ const Dash = () => {
           />
         </div>
 
-        {/* New Post Button + Composer */}
+        {/* Composer */}
         <div className="composer-wrapper">
           {!isComposing ? (
-            <button
-              className="post-btn full-width"
-              type="button"
-              onClick={() => setIsComposing(true)}
-            >
+            <button className="post-btn full-width" onClick={() => setIsComposing(true)}>
               + New Post
             </button>
           ) : (
             <div className="composer">
-              <div className="composer-meta">
-                <label>
-                  Posting to:
-                  <select
-                    value={
-                      composeCommunityId ??
-                      selectedCommunityId ??
-                      (communities[0]?.id ?? "")
-                    }
-                    onChange={(e) =>
-                      setComposeCommunityId(Number(e.target.value))
-                    }
-                  >
-                    {communities.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} {c.joined ? "(joined)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
+              <label>
+                Posting to:
+                <select
+                  value={
+                    composeCommunityId ??
+                    selectedCommunityId ??
+                    (communities[0]?.id ?? "")
+                  }
+                  onChange={(e) => setComposeCommunityId(Number(e.target.value))}
+                >
+                  {communities.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
               <input
                 className="composer-title-input"
@@ -291,14 +247,13 @@ const Dash = () => {
               />
 
               <textarea
-                placeholder="Share your thoughts or ask a question..."
+                placeholder="Share your thoughts..."
                 value={newPostBody}
                 onChange={(e) => setNewPostBody(e.target.value)}
               />
 
               <div className="composer-actions">
                 <button
-                  type="button"
                   className="btn-secondary"
                   onClick={() => {
                     setIsComposing(false);
@@ -311,12 +266,9 @@ const Dash = () => {
                 </button>
 
                 <button
-                  type="button"
                   className="btn-primary"
+                  disabled={!newPostTitle.trim() || !newPostBody.trim()}
                   onClick={handleCreatePost}
-                  disabled={
-                    !newPostTitle.trim() || !newPostBody.trim()
-                  }
                 >
                   Post
                 </button>
@@ -325,40 +277,36 @@ const Dash = () => {
           )}
         </div>
 
-        {/* My communities / All posts toggle */}
+        {/* Toggle */}
         <div className="feed-toggle">
           <button
-            type="button"
-            className={`toggle-btn ${
-              feedFilter === "my" ? "active" : ""
-            }`}
+            className={`toggle-btn ${feedFilter === "my" ? "active" : ""}`}
             onClick={() => setFeedFilter("my")}
           >
             My communities
           </button>
+
           <button
-            type="button"
-            className={`toggle-btn ${
-              feedFilter === "all" ? "active" : ""
-            }`}
-            onClick={() => setFeedFilter("all")}
+            className={`toggle-btn ${feedFilter === "all" ? "active" : ""}`}
+            onClick={() => {
+              setFeedFilter("all");
+              setSelectedCommunityId(null); // RESET sidebar highlight
+            }}
           >
             All posts
           </button>
         </div>
 
-        {/* Feed Section */}
+        {/* POSTS */}
         <div className="feed-content">
           {filteredPosts.length === 0 ? (
-            <p className="empty-feed-msg">
-              No posts yet — be the first to share something!
-            </p>
+            <p className="empty-feed-msg">No posts yet — be the first!</p>
           ) : (
             filteredPosts.map((post) => {
               const communityName =
-                communities.find(
-                  (c) => c.id === post.communityId
-                )?.name ?? "Unknown";
+                communities.find((c) => c.id === post.communityId)?.name ??
+                "Unknown";
+
               return (
                 <article key={post.id} className="post-card">
                   <div className="post-meta">
@@ -370,67 +318,15 @@ const Dash = () => {
                   <h3 className="post-title">{post.title}</h3>
                   <p className="post-body">{post.body}</p>
 
-                  {/* Apply Me button */}
-                  <button
-                    className="apply-btn"
-                    onClick={() => {
-                      setApplyingPost(post);
-                      setApplyText("");
-                      setApplyResult("");
-                    }}
-                  >
-                    Apply Me
-                  </button>
+                  <button className="apply-btn">Apply Me</button>
                 </article>
-
               );
             })
           )}
         </div>
-                {applyingPost && (
-          <div className="apply-modal">
-            <div className="apply-modal-content">
-              <h3>Apply: {applyingPost.title}</h3>
-
-              <p className="apply-post-body">{applyingPost.body}</p>
-
-              <textarea
-                placeholder="Describe your situation..."
-                value={applyText}
-                onChange={(e) => setApplyText(e.target.value)}
-              />
-
-              <button
-                className="btn-primary"
-                onClick={() => {
-                  // temporary fake AI output
-                  setApplyResult(
-                    `Based on "${applyingPost.title}", here's how it applies to your situation:\n\n` +
-                      applyText
-                  );
-                }}
-              >
-                Generate
-              </button>
-
-              {applyResult && (
-                <div className="apply-result">
-                  <h4>Your Personalized Version</h4>
-                  <p>{applyResult}</p>
-                </div>
-              )}
-
-              <button className="btn-secondary" onClick={() => setApplyingPost(null)}>
-                Close
-              </button>
-            </div>
-          </div>
-        )}
-
       </main>
     </div>
   );
 };
 
 export default Dash;
-
