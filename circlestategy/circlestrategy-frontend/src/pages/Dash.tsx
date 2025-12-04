@@ -54,8 +54,11 @@ const Dash = () => {
   const [newPostTitle, setNewPostTitle] = useState("");
   const [newPostBody, setNewPostBody] = useState("");
   const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
-  const [composeCommunityId, setComposeCommunityId] =
-    useState<number | null>(null);
+  const [composeCommunityId, setComposeCommunityId] = useState<number | null>(null);
+  const [applyingPost, setApplyingPost] = useState<Post | null>(null);
+  const [applyText, setApplyText] = useState("");
+  const [applyResult, setApplyResult] = useState("");
+
 
   // filter communities by search
   const filteredCommunities = useMemo(() => {
@@ -296,23 +299,71 @@ const Dash = () => {
               return (
                 <article key={post.id} className="post-card">
                   <div className="post-meta">
-                    <span className="post-community">
-                      {communityName}
-                    </span>
-                    <span className="post-author">
-                      Posted by {post.author}
-                    </span>
-                    <span className="post-time">
-                      {post.createdAt}
-                    </span>
+                    <span className="post-community">{communityName}</span>
+                    <span className="post-author">Posted by {post.author}</span>
+                    <span className="post-time">{post.createdAt}</span>
                   </div>
+
                   <h3 className="post-title">{post.title}</h3>
                   <p className="post-body">{post.body}</p>
+
+                  {/* Apply Me button */}
+                  <button
+                    className="apply-btn"
+                    onClick={() => {
+                      setApplyingPost(post);
+                      setApplyText("");
+                      setApplyResult("");
+                    }}
+                  >
+                    Apply Me
+                  </button>
                 </article>
+
               );
             })
           )}
         </div>
+                {applyingPost && (
+          <div className="apply-modal">
+            <div className="apply-modal-content">
+              <h3>Apply: {applyingPost.title}</h3>
+
+              <p className="apply-post-body">{applyingPost.body}</p>
+
+              <textarea
+                placeholder="Describe your situation..."
+                value={applyText}
+                onChange={(e) => setApplyText(e.target.value)}
+              />
+
+              <button
+                className="btn-primary"
+                onClick={() => {
+                  // temporary fake AI output
+                  setApplyResult(
+                    `Based on "${applyingPost.title}", here's how it applies to your situation:\n\n` +
+                      applyText
+                  );
+                }}
+              >
+                Generate
+              </button>
+
+              {applyResult && (
+                <div className="apply-result">
+                  <h4>Your Personalized Version</h4>
+                  <p>{applyResult}</p>
+                </div>
+              )}
+
+              <button className="btn-secondary" onClick={() => setApplyingPost(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+
       </main>
     </div>
   );

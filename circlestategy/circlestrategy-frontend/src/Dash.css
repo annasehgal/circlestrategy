@@ -228,3 +228,53 @@
   padding: 2rem 0;
   font-style: italic;
 }
+
+.apply-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.apply-modal-content {
+  background: white;
+  padding: 20px;
+  width: 430px;
+  max-width: 90%;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+}
+
+.apply-modal textarea {
+  width: 100%;
+  height: 90px;
+  margin-top: 12px;
+  padding: 8px;
+}
+
+.apply-result {
+  background: #f7f7f7;
+  padding: 10px;
+  margin-top: 12px;
+  border-radius: 8px;
+}
+
+.apply-btn {
+  margin-top: 12px;
+  background: none;
+  border: none;
+  color: #007bff;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.apply-btn:hover {
+  text-decoration: underline;
+}
