@@ -307,3 +307,35 @@
 .community-name {
   cursor: pointer;
 }
+
+/* ⭐ Makes join/leave buttons aligned and neat */
+.sidebar ul li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+}
+
+/* Icons */
+.leave-btn,
+.join-heart-btn {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.leave-btn:hover {
+  color: red;
+}
+
+.join-heart-btn:hover {
+  color: hotpink;
+}
+
+/* So names take the left space */
+.sidebar ul li span {
+  flex: 1;
+  cursor: pointer;
+}

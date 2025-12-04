@@ -71,6 +71,13 @@ const Dash = () => {
   // reset input
   setCommunityNameInput("");
 };
+  const toggleJoinCommunity = (id: number) => {
+    setCommunities(prev =>
+      prev.map(c =>
+        c.id === id ? { ...c, joined: !c.joined } : c
+      )
+    );
+  };
   const [applyingPost, setApplyingPost] = useState<Post | null>(null);
   const [applyText, setApplyText] = useState("");
   const [applyResult, setApplyResult] = useState("");
@@ -157,16 +164,25 @@ const Dash = () => {
               <li
                 key={community.id}
                 className={
-                  community.id === selectedCommunityId
-                    ? "active-community"
-                    : ""
+                  community.id === selectedCommunityId ? "active-community" : ""
                 }
-                onClick={() => setSelectedCommunityId(community.id)}
               >
-                {community.name}
+                {/* Clicking the name selects the community */}
+                <span onClick={() => setSelectedCommunityId(community.id)}>
+                  {community.name}
+                </span>
+
+                {/* ⭐ ADD THIS — Leave community */}
+                <button
+                  className="leave-btn"
+                  onClick={() => toggleJoinCommunity(community.id)}
+                >
+                  ❌
+                </button>
               </li>
             ))}
           </ul>
+
         )}
 
         <h4 className="sidebar-subheading">Discover Communities</h4>
