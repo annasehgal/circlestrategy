@@ -278,3 +278,32 @@
 .apply-btn:hover {
   text-decoration: underline;
 }
+
+.create-community {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.create-community input {
+  padding: 6px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.heart-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  margin-left: 6px;
+}
+
+.heart-btn:hover {
+  transform: scale(1.1);
+}
+
+.community-name {
+  cursor: pointer;
+}

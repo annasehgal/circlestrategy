@@ -20,7 +20,7 @@ type FeedFilter = "my" | "all";
 
 const Dash = () => {
   // some starter communities
-  const [communities] = useState<Community[]>([
+  const [communities, setCommunities] = useState<Community[]>([
     { id: 1, name: "Business Strategy", joined: true },
     { id: 2, name: "Investing", joined: true },
     { id: 3, name: "Local Meetups", joined: false },
@@ -47,17 +47,34 @@ const Dash = () => {
     },
   ]);
 
-  const [selectedCommunityId, setSelectedCommunityId] =
-    useState<number | null>(null);
+  const [selectedCommunityId, setSelectedCommunityId] = useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isComposing, setIsComposing] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState("");
   const [newPostBody, setNewPostBody] = useState("");
   const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
   const [composeCommunityId, setComposeCommunityId] = useState<number | null>(null);
+  const [communityNameInput, setCommunityNameInput] = useState("");
+  const handleCreateCommunity = () => {
+  const name = communityNameInput.trim();
+  if (!name) return;
+
+  const newCommunity: Community = {
+    id: communities.length + 1,
+    name,
+    joined: true, // new community should be joined automatically
+  };
+
+  // update the communities list
+  setCommunities([...communities, newCommunity]);
+
+  // reset input
+  setCommunityNameInput("");
+};
   const [applyingPost, setApplyingPost] = useState<Post | null>(null);
   const [applyText, setApplyText] = useState("");
   const [applyResult, setApplyResult] = useState("");
+
 
 
   // filter communities by search
@@ -160,17 +177,47 @@ const Dash = () => {
         ) : (
           <ul>
             {otherCommunities.map((community) => (
-              <li
-                key={community.id}
-                onClick={() => setSelectedCommunityId(community.id)}
-              >
-                {community.name}
+              <li key={community.id}>
+                <span
+                  className="community-name"
+                  onClick={() => setSelectedCommunityId(community.id)}
+                >
+                  {community.name}
+                </span>
+
+                <button
+                  className="heart-btn"
+                  onClick={() => {
+                    const updated = communities.map((c) =>
+                      c.id === community.id ? { ...c, joined: true } : c
+                    );
+                    setCommunities(updated);
+                  }}
+                >
+                  ❤️
+                </button>
               </li>
             ))}
+
           </ul>
         )}
 
-        <button className="join-btn">+ Create / Join Community</button>
+        <div className="create-community">
+          <input
+            type="text"
+            placeholder="New community name..."
+            value={communityNameInput}
+            onChange={(e) => setCommunityNameInput(e.target.value)}
+          />
+          
+          <button
+            className="join-btn"
+            type="button"
+            onClick={handleCreateCommunity}
+          >
+            + Create Community
+          </button>
+        </div>
       </aside>
 
       {/* MAIN FEED */}
