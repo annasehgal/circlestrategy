@@ -55,6 +55,10 @@ const Dash = () => {
   const [newPostBody, setNewPostBody] = useState("");
   const [composeCommunityId, setComposeCommunityId] = useState<number | null>(null);
   const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
+  const [applyingPost, setApplyingPost] = useState<Post | null>(null);
+  const [applyText, setApplyText] = useState("");
+  const [applyResult, setApplyResult] = useState("");
+
 
   // Create community
   const [communityNameInput, setCommunityNameInput] = useState("");
@@ -232,7 +236,7 @@ const Dash = () => {
                 >
                   {communities.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name}
+                      {c.name} {c.joined ? "(joined)" : "(not joined)"}
                     </option>
                   ))}
                 </select>
@@ -318,12 +322,66 @@ const Dash = () => {
                   <h3 className="post-title">{post.title}</h3>
                   <p className="post-body">{post.body}</p>
 
-                  <button className="apply-btn">Apply Me</button>
+                  <button
+                    className="apply-btn"
+                    onClick={() => {
+                      setApplyingPost(post);
+                      setApplyText("");
+                      setApplyResult("");
+                    }}
+                  >
+                    Apply Me
+                  </button>
                 </article>
               );
             })
           )}
         </div>
+        {applyingPost && (
+          <div className="apply-modal">
+            <div className="apply-modal-content">
+              <h3>Apply: {applyingPost.title}</h3>
+
+              <p className="apply-post-body">{applyingPost.body}</p>
+
+              <textarea
+                placeholder="Describe your situation..."
+                value={applyText}
+                onChange={(e) => setApplyText(e.target.value)}
+              />
+
+              <button
+                className="btn-primary"
+                onClick={() => {
+                  setApplyResult(
+                    `Based on "${applyingPost.title}", here's how it applies to your situation:\n\n${applyText}`
+                  );
+                }}
+              >
+                Generate
+              </button>
+
+              {applyResult && (
+                <div className="apply-result">
+                  <h4>Your Personalized Version</h4>
+                  <p>{applyResult}</p>
+                </div>
+              )}
+
+              <button
+                className="btn-secondary"
+                onClick={() => {
+                  setApplyingPost(null);
+                  setApplyText("");
+                  setApplyResult("");
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+
       </main>
     </div>
   );
