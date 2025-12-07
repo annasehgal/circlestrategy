@@ -1,0 +1,40 @@
+.home-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 20px;
+  min-height: 80vh;
+}
+
+.home-hero {
+  text-align: center;
+  max-width: 600px;
+}
+
+.home-title {
+  font-size: 48px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.home-subtitle {
+  font-size: 18px;
+  color: #555;
+  margin-bottom: 32px;
+  line-height: 1.5;
+}
+
+.home-cta-btn {
+  background-color: #007bff;
+  color: white;
+  padding: 14px 26px;
+  border: none;
+  border-radius: 8px;
+  font-size: 18px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.home-cta-btn:hover {
+  background-color: #005fcc;
+}

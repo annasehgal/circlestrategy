@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import Navigation  from "./components/Navigation"
 import Home from "./pages/Home"
@@ -16,7 +15,7 @@ const App: React.FC = () => {
   const renderPage = () => {
     switch (currentPage) {
       case "home":
-        return <Home />;
+        return <Home setCurrentPage={setCurrentPage} />;
       case "about":
         return <About />;
       case "join":
@@ -28,7 +27,7 @@ const App: React.FC = () => {
       case "dash":
         return <Dash />;
       default:
-        return <Home />;
+        return <Home setCurrentPage={setCurrentPage} />;
     }
   };
   return (
