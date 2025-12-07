@@ -80,7 +80,6 @@
 .create-community {
   display: flex;
   gap: 8px;
-  margin-top: auto;
 }
 
 .create-community input {
