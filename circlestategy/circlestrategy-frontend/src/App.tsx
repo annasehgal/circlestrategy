@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from "react";
-import Navigation from "./components/Navigation";
-import Home from "./pages/Home";
-import About from "./pages/About";
-import Register from "./pages/accounts/Register";
-import Login from "./pages/accounts/Login";
+import { useState } from "react";
+import Navigation  from "./components/Navigation"
+import Home from "./pages/Home"
+import About from "./pages/About"
+import Join from "./pages/accounts/Join"
+import Login from "./pages/accounts/Login"
 import Questionnaire from "./pages/Questionnaire";
 import Dash from "./pages/Dash";
 import api from "./api/axios";
@@ -79,7 +79,7 @@ const App: React.FC = () => {
   const renderPage = () => {
     switch (currentPage) {
       case "home":
-        return <Home />;
+        return <Home setCurrentPage={setCurrentPage} />;
       case "about":
         return <About />;
       case "join":
@@ -93,7 +93,7 @@ const App: React.FC = () => {
       case "profile":
       return <Profile />;
       default:
-        return <Home />;
+        return <Home setCurrentPage={setCurrentPage} />;
     }
   };
 
@@ -111,4 +111,4 @@ const App: React.FC = () => {
   );
 };
 
-export default App;
+export default App
