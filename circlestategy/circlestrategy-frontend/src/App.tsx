@@ -1,9 +1,9 @@
-import { useState } from "react";
-import Navigation  from "./components/Navigation"
-import Home from "./pages/Home"
-import About from "./pages/About"
-import Join from "./pages/accounts/Join"
-import Login from "./pages/accounts/Login"
+import React, { useEffect, useState } from "react";
+import Navigation from "./components/Navigation";
+import Home from "./pages/Home";
+import About from "./pages/About";
+import Register from "./pages/accounts/Register";
+import Login from "./pages/accounts/Login";
 import Questionnaire from "./pages/Questionnaire";
 import Dash from "./pages/Dash";
 import api from "./api/axios";
@@ -111,4 +111,4 @@ const App: React.FC = () => {
   );
 };
 
-export default App
+export default App;
