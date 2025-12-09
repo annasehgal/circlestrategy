@@ -1,64 +1,148 @@
-// Reference for usage of TypeScript with React: https://blog.logrocket.com/how-to-use-typescript-react-tutorial-examples/
-
+import React from "react";
+import type { Page } from "../App";
+import { BACKEND_ORIGIN } from "../config";
 
 type NavigationProps = {
-  currentPage: string;
-  setCurrentPage: (page: "home" | "about" | "join" | "login" | "questionnaire" | "dash") => void;
+  currentPage: Page;
+  setCurrentPage: (page: Page) => void;
+  loggedIn: boolean;
+  isAdmin: boolean;
+  logout: () => void;
 };
 
-// minimal navigation component similar to sudoku example without authentication for now
-const Navigation: React.FC<NavigationProps> = ({ currentPage, setCurrentPage }) => {
+const Navigation: React.FC<NavigationProps> = ({
+  currentPage,
+  setCurrentPage,
+  loggedIn,
+  isAdmin,
+  logout,
+}) => {
+  const handleProtectedClick = (page: Page) => {
+    if (!loggedIn && page === "dash") {
+      setCurrentPage("login");
+    } else {
+      setCurrentPage(page);
+    }
+  };
+
+  const adminUrl = `${BACKEND_ORIGIN}/admin/`;
+
   return (
     <nav className="navbar navbar-expand-lg navbar-light bg-light mb-3">
-      <a className="navbar-brand" href="#" onClick={() => setCurrentPage("home")}>
+      <a
+        className="navbar-brand"
+        href="#"
+        onClick={() => setCurrentPage("home")}
+      >
         CircleStrategy
       </a>
-      <div className="collapse navbar-collapse" id="navbarNav">
+      <div className="collapse navbar-collapse">
         <ul className="navbar-nav mr-auto">
-          <li className="nav-item">
-            <a className="nav-link" href="#" onClick={() => setCurrentPage("home")}>
+          <li className={`nav-item ${currentPage === "home" ? "active" : ""}`}>
+            <a
+              className="nav-link"
+              href="#"
+              onClick={() => setCurrentPage("home")}
+            >
               Home
             </a>
           </li>
-          <li className="nav-item">
-            <a className="nav-link" href="#" onClick={() => setCurrentPage("about")}>
+          <li className={`nav-item ${currentPage === "about" ? "active" : ""}`}>
+            <a
+              className="nav-link"
+              href="#"
+              onClick={() => setCurrentPage("about")}
+            >
               About
             </a>
           </li>
-          <li className={`nav-item ${currentPage === "questionnaire" ? "active" : ""}`}>
-            <a
-              className="nav-link"
-              href="#"
-              onClick={() => setCurrentPage("questionnaire")}
-            >
-              Questionnaire
-            </a>
-          </li>
-          <li className={`nav-item ${currentPage === "dash" ? "active" : ""}`}>
-            <a
-              className="nav-link"
-              href="#"
-              onClick={(e) => {e.preventDefault(); setCurrentPage("dash");}}
-            >
-              Dashboard
-            </a>
-          </li>
 
-          <li className="nav-item">
-            <a className="nav-link" href="#" onClick={() => setCurrentPage("login")}>
-              Login
-            </a>
-          </li>
-          <li className="nav-item">
-            <a className="nav-link" href="#" onClick={() => setCurrentPage("join")}>
-              Join
-            </a>
-          </li>
-          <li className="nav-item">
-            <a className="nav-link" href="/admin" target="_blank">
-              Admin
-            </a>
-          </li>
+          {!loggedIn && (
+            <>
+              <li
+                className={`nav-item ${
+                  currentPage === "login" ? "active" : ""
+                }`}
+              >
+                <a
+                  className="nav-link"
+                  href="#"
+                  onClick={() => setCurrentPage("login")}
+                >
+                  Login
+                </a>
+              </li>
+              <li
+                className={`nav-item ${
+                  currentPage === "join" ? "active" : ""
+                }`}
+              >
+                <a
+                  className="nav-link"
+                  href="#"
+                  onClick={() => setCurrentPage("join")}
+                >
+                  Join
+                </a>
+              </li>
+            </>
+          )}
+
+          {loggedIn && (
+            <>
+              <li
+                className={`nav-item ${
+                  currentPage === "dash" ? "active" : ""
+                }`}
+              >
+                <a
+                  className="nav-link"
+                  href="#"
+                  onClick={() => handleProtectedClick("dash")}
+                >
+                  Dashboard
+                </a>
+              </li>
+              <li
+                className={`nav-item ${
+                  currentPage === "profile" ? "active" : ""
+                }`}
+              >
+                <a
+                  className="nav-link"
+                  href="#"
+                  onClick={() => handleProtectedClick("profile")}
+                >
+                  My Profile
+                </a>
+              </li>
+
+              {isAdmin && (
+                <li className="nav-item">
+                  <a
+                    className="nav-link"
+                    href={adminUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Admin
+                  </a>
+                </li>
+              )}
+
+              <li className="nav-item">
+                <a
+                  className="nav-link"
+                  href="#"
+                  onClick={() => {
+                    logout();
+                  }}
+                >
+                  Logout
+                </a>
+              </li>
+            </>
+          )}
         </ul>
       </div>
     </nav>

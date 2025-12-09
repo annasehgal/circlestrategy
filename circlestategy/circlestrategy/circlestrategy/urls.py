@@ -17,10 +17,16 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path, include
+from django.shortcuts import redirect
 # from accounts.views import landing_page 
+def root_redirect(request):
+    return redirect("/admin/")
 
 urlpatterns = [
+    path("", root_redirect),
     path("admin/", admin.site.urls),
-    path("", include("accounts.urls")),
+    # path("", include("accounts.urls")),
     # path('', landing_page, name='landing'),
+    
+    path("api/", include("accounts.urls")), 
 ]

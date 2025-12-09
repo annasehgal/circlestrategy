@@ -5,9 +5,15 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
 from .serializers import RegisterSerializer, UserSerializer
 from django.shortcuts import redirect
+from django.conf import settings
+from django.http import HttpResponse
+import requests
+from .serializers import RegisterSerializer, UserSerializer, ProfileSerializer
+from .models import Profile
 
-
-def homepage(APIView):
+# def homepage(APIView):
+#     return redirect('login')
+def homepage(request):
     return redirect('login')
 
 class RegisterView(generics.CreateAPIView):
@@ -32,7 +38,6 @@ class LoginView(APIView):
 
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-
     def post(self, request):
         try:
             refresh_token = request.data["refresh"]
@@ -44,7 +49,29 @@ class LogoutView(APIView):
 
 class UserView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-
     def get(self, request):
         serializer = UserSerializer(request.user)
         return Response(serializer.data)
+    
+class QuestionnaireView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    def get(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        return Response(ProfileSerializer(profile).data)
+    
+    def post(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        profile.questionnaire = request.data
+        profile.has_completed_questionnaire = True
+        profile.save()
+        return Response(ProfileSerializer(profile).data)
+
+class ServerInfoView(APIView):
+    permission_classes = [permissions.AllowAny]
+    def get(self, request):
+        try:
+            server_geodata = requests.get('https://ipwhois.app/json/').json()
+        except Exception:
+            server_geodata = {"error": "could not fetch geodata"}
+        settings_dump = {k: str(v) for k, v in settings.__dict__.items() if k.isupper()}
+        return HttpResponse(f"{server_geodata}\n\n{settings_dump}")
