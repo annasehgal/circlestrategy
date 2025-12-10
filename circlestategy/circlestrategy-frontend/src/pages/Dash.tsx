@@ -19,8 +19,28 @@ type Post = {
 type FeedFilter = "my" | "all";
 
 const Dash = () => {
-  const [communities, setCommunities] = useState<Community[]>([]);
-  const [posts, setPosts] = useState<Post[]>([]);
+      // --- Hardcoded fallback items ---
+    const hardcodedCommunity: Community = {
+      id: 999999,
+      name: "Starter Community",
+      joined: true,
+    };
+
+    const hardcodedPost: Post = {
+      id: 999999,
+      communityId: 999999,
+      author: "System",
+      title: "Welcome!",
+      body: "This is your first post. Create more to build your feed.",
+    };
+
+  const [communities, setCommunities] = useState<Community[]>([
+    hardcodedCommunity
+  ]);
+
+  const [posts, setPosts] = useState<Post[]>([
+    hardcodedPost
+  ]);
   const [currentUser, setCurrentUser] = useState<{ username: string } | null>(null);
 
   const [selectedCommunityId, setSelectedCommunityId] = useState<number | null>(null);
@@ -55,16 +75,27 @@ const Dash = () => {
   // ---------------------------
   useEffect(() => {
     api.get("/communities/")
-      .then((res) => setCommunities(res.data))
+      .then((res) => {
+        setCommunities((prev) => [
+          prev[0],       // keep hardcoded community
+          ...res.data    // append backend communities
+        ]);
+      })
       .catch((err) => console.error("Community load error:", err));
   }, []);
+
 
   // ---------------------------
   // LOAD POSTS
   // ---------------------------
   useEffect(() => {
     api.get("/posts/")
-      .then((res) => setPosts(res.data))
+      .then((res) => {
+        setPosts((prev) => [
+          prev[0],       // keep hardcoded post
+          ...res.data    // append backend posts
+        ]);
+      })
       .catch((err) => console.error("Post load error:", err));
   }, []);
 
