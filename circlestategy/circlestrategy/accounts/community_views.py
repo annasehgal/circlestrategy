@@ -25,8 +25,21 @@ class JoinCommunityView(APIView):
 
     def post(self, request, pk):
         community = get_object_or_404(Community, pk=pk)
-        community.members.add(request.user)
-        return Response({"id": community.id, "joined": True})
+        user = request.user
+
+        # Toggle logic
+        if community.members.filter(id=user.id).exists():
+            community.members.remove(user)
+            joined = False
+        else:
+            community.members.add(user)
+            joined = True
+
+        return Response({
+            "id": community.id,
+            "joined": joined
+        })
+
 
 
 class PostListCreateView(generics.ListCreateAPIView):

@@ -273,7 +273,7 @@ const Dash = () => {
                 >
                   {communities.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name}
+                      {c.name} {c.joined ? "(joined)" : ""}
                     </option>
                   ))}
                 </select>
