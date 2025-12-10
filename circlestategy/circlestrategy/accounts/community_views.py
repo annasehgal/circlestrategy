@@ -4,6 +4,7 @@ from rest_framework import generics, permissions
 from django.shortcuts import get_object_or_404
 from .models import Community, Post
 from .serializers import CommunitySerializer, PostSerializer
+from rest_framework.exceptions import PermissionDenied
 class CommunityListCreateView(generics.ListCreateAPIView):
     queryset = Community.objects.all()
     serializer_class = CommunitySerializer
@@ -47,3 +48,14 @@ class PostListCreateView(generics.ListCreateAPIView):
         # community = get_object_or_404(Community, pk=community_id)
         # serializer.save(author=self.request.user, community=community)
         serializer.save(author=self.request.user)
+
+class PostDetailDestroyView(generics.DestroyAPIView):
+    queryset = Post.objects.all()
+    serializer_class = PostSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_destroy(self, instance):
+        # Only the author or staff can delete
+        if instance.author != self.request.user and not self.request.user.is_staff:
+            raise PermissionDenied("You can only delete your own posts.")
+        super().perform_destroy(instance)
