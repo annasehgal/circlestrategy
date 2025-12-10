@@ -10,6 +10,8 @@ from django.http import HttpResponse
 import requests
 from .serializers import RegisterSerializer, UserSerializer, ProfileSerializer
 from .models import Profile
+from .models import CheckIn
+from .serializers import CheckInSerializer
 
 # def homepage(APIView):
 #     return redirect('login')
@@ -75,3 +77,11 @@ class ServerInfoView(APIView):
             server_geodata = {"error": "could not fetch geodata"}
         settings_dump = {k: str(v) for k, v in settings.__dict__.items() if k.isupper()}
         return HttpResponse(f"{server_geodata}\n\n{settings_dump}")
+    
+class CheckInListCreateView(generics.ListCreateAPIView):
+    queryset = CheckIn.objects.all().order_by('-timestamp')
+    serializer_class = CheckInSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)

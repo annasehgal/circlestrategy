@@ -8,6 +8,7 @@ import Questionnaire from "./pages/Questionnaire";
 import Dash from "./pages/Dash";
 import api from "./api/axios";
 import Profile from "./pages/Profiles";
+import CheckInMap from "./pages/Checkin";
 
 export type Page =
   | "home"
@@ -17,7 +18,8 @@ export type Page =
   | "questionnaire"
   | "dash"
   | "admin"
-  | "profile";
+  | "profile"
+  | "checkin";
 
 const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<Page>("home");
@@ -92,6 +94,8 @@ const App: React.FC = () => {
         return <Dash />;
       case "profile":
       return <Profile />;
+      case "checkin":
+        return <CheckInMap />;
       default:
         return <Home setCurrentPage={setCurrentPage} />;
     }

@@ -116,6 +116,15 @@ const Navigation: React.FC<NavigationProps> = ({
                   My Profile
                 </a>
               </li>
+                <li className={`nav-item ${currentPage === "checkin" ? "active" : ""}`}>
+                  <a
+                    className="nav-link"
+                    href="#"
+                    onClick={() => handleProtectedClick("checkin")}
+                    >
+                      Check-In
+                  </a>
+                </li>
 
               {isAdmin && (
                 <li className="nav-item">
