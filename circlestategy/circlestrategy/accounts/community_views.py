@@ -15,9 +15,15 @@ class CommunityListCreateView(generics.ListCreateAPIView):
         context["request"] = self.request
         return context
 
+    def get_queryset(self):
+        return Community.objects.all().order_by("name")
+
+    # def perform_create(self, serializer):
+    #     community = serializer.save(created_by=self.request.user)
+    #     community.members.add(self.request.user)  # creator auto-joins
     def perform_create(self, serializer):
         community = serializer.save(created_by=self.request.user)
-        community.members.add(self.request.user)  # creator auto-joins
+        community.members.add(self.request.user)
 
 
 class JoinCommunityView(APIView):
@@ -41,17 +47,22 @@ class JoinCommunityView(APIView):
         })
 
 
-
 class PostListCreateView(generics.ListCreateAPIView):
     serializer_class = PostSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        qs = Post.objects.select_related("community", "author").all()
-        community_id = (
-            self.request.query_params.get("communityId")
-            or self.request.query_params.get("community")
-        )
+        qs = Post.objects.select_related("community", "author")
+        # community_id = (self.request.query_params.get("communityId") or self.request.query_params.get("community"))
+        # if community_id:
+        #     qs = qs.filter(community_id=community_id)
+        # return qs.order_by("-created_at")
+        user = self.request.user
+        if not user.is_authenticated:
+            return qs.none()
+        if not user.is_staff:
+            qs = qs.filter(community__members=user)
+        community_id = self.request.query_params.get("communityId") or self.request.query_params.get("community")
         if community_id:
             qs = qs.filter(community_id=community_id)
         return qs.order_by("-created_at")

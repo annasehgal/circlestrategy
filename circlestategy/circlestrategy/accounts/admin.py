@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import Profile, Community, Post
+from .models import Comment
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
@@ -15,3 +16,8 @@ class CommunityAdmin(admin.ModelAdmin):
 class PostAdmin(admin.ModelAdmin):
     list_display = ("title", "community", "author", "created_at")
     search_fields = ("title", "body", "author__username", "community__name")
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ("post", "author", "parent", "created_at")
+    search_fields = ("body", "author__username")

@@ -12,6 +12,10 @@ from .serializers import RegisterSerializer, UserSerializer, ProfileSerializer
 from .models import Profile
 from .models import CheckIn
 from .serializers import CheckInSerializer
+from .models import Comment 
+from .serializers import CommentSerializer
+from .recommendations import recommend_communities
+from rest_framework.exceptions import PermissionDenied
 
 # def homepage(APIView):
 #     return redirect('login')
@@ -66,6 +70,9 @@ class QuestionnaireView(APIView):
         profile.questionnaire = request.data
         profile.has_completed_questionnaire = True
         profile.save()
+        recs = recommend_communities(profile, k=2)#top 2 are recommended
+        for (c, _s) in recs:
+            c.members.add(request.user)
         return Response(ProfileSerializer(profile).data)
 
 class ServerInfoView(APIView):
@@ -82,6 +89,19 @@ class CheckInListCreateView(generics.ListCreateAPIView):
     queryset = CheckIn.objects.all().order_by('-timestamp')
     serializer_class = CheckInSerializer
     permission_classes = [permissions.IsAuthenticated]
-
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+class CommentListCreateView(generics.ListCreateAPIView):
+    serializer_class = CommentSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        qs = Comment.objects.select_related("post", "author")
+        post_id = self.request.query_params.get("postId") or self.request.query_params.get("post")
+        if post_id:
+            qs = qs.filter(post_id=post_id)
+        return qs.order_by("created_at")
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)

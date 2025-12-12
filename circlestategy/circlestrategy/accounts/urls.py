@@ -1,8 +1,11 @@
 from django.urls import path
 from .views import RegisterView, LoginView, LogoutView, UserView, ServerInfoView, QuestionnaireView
 from rest_framework_simplejwt.views import TokenRefreshView
-from accounts.community_views import CommunityListCreateView, PostListCreateView, JoinCommunityView, PostDetailDestroyView
+from .community_views import CommunityListCreateView, PostListCreateView, JoinCommunityView
 from .views import CheckInListCreateView
+from .views import CommentListCreateView
+from .comment_views import CommentListCreateView, CommentDetailDestroyView
+from .recommendation_views import RecommendedCommunitiesView
 
 urlpatterns = [
     path("auth/register/", RegisterView.as_view(), name="register"),
@@ -22,4 +25,7 @@ urlpatterns = [
     path("checkins/", CheckInListCreateView.as_view(), name="checkins"),
     # path("communities/", CommunityView.as_view(), name="communities"),
     # path("posts/", PostView.as_view(), name="posts"),
+    path("comments/", CommentListCreateView.as_view(), name="comments"),
+    path("comments/<int:pk>/", CommentDetailDestroyView.as_view(), name="comment-detail"),
+    path("communities/recommended/", RecommendedCommunitiesView.as_view(), name="communities_recommended"),
 ]

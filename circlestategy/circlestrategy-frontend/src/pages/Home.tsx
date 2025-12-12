@@ -1,13 +1,16 @@
 import React from "react";
 import "../Home.css";
+import type { Page } from "../App";
 
-type Pages = "home" | "about" | "join" | "login" | "questionnaire" | "dash";
+// type Pages = "home" | "about" | "join" | "login" | "questionnaire" | "dash";
 
 type HomeProps = {
-  setCurrentPage: (page: Pages) => void;
+  setCurrentPage: (page: Page) => void;
+  // user login check
+  loggedIn: boolean;
 };
 
-const Home: React.FC<HomeProps> = ({ setCurrentPage }) => {
+const Home: React.FC<HomeProps> = ({ setCurrentPage , loggedIn}) => {
   return (
     <div className="home-container">
       <section className="home-hero">
@@ -21,7 +24,7 @@ const Home: React.FC<HomeProps> = ({ setCurrentPage }) => {
 
         <button
           className="home-cta-btn"
-          onClick={() => setCurrentPage("dash")}
+          onClick={() => setCurrentPage(loggedIn ? "dash" : "login")}
         >
           Go to Dashboard →
         </button>

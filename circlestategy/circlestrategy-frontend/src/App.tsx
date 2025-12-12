@@ -81,7 +81,7 @@ const App: React.FC = () => {
   const renderPage = () => {
     switch (currentPage) {
       case "home":
-        return <Home setCurrentPage={setCurrentPage} />;
+        return <Home setCurrentPage={setCurrentPage} loggedIn={isLoggedIn}/>;
       case "about":
         return <About />;
       case "join":
@@ -97,7 +97,7 @@ const App: React.FC = () => {
       case "checkin":
         return <CheckInMap />;
       default:
-        return <Home setCurrentPage={setCurrentPage} />;
+        return <Home setCurrentPage={setCurrentPage} loggedIn={isLoggedIn} />;
     }
   };
 
