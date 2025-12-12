@@ -1,5 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
-import api from "../api/axios";
+import { useEffect, useMemo, useState } from "react";
 import "../Dash.css";
 import api from "../api/axios";
 import axios from "axios";
@@ -19,6 +18,17 @@ type Post = {
   author: string;
   title: string;
   body: string;
+  createdAt: string;
+  commentsCount?: number;
+};
+
+type Comment = {
+  id: number;
+  post: number;
+  parent: number | null;
+  author: string;
+  body: string;
+  createdAt: string;
 };
 
 type CommentNode = Comment & { children: CommentNode[] };
@@ -57,159 +67,126 @@ const errText = (e: unknown) => {
   if (axios.isAxiosError(e)) {
     const status = e.response?.status;
     const data = e.response?.data;
-    const detail = typeof data === "string" ? data : data ? JSON.stringify(data) : "";
+    const detail =
+      typeof data === "string" ? data : data ? JSON.stringify(data) : "";
     return `${status ?? ""} ${detail}`.trim();
   }
   return String(e);
 };
 
 const Dash = () => {
-    const hardcodedCommunity: Community = {
-      id: 999999,
-      name: "Starter Community",
-      joined: true,
-    };
+  const [me, setMe] = useState<Me | null>(null);
 
-    const hardcodedPost: Post = {
-      id: 999999,
-      communityId: 999999,
-      author: "System",
-      title: "Welcome!",
-      body: "This is your first post. Create more to build your feed.",
-    };
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [recommended, setRecommended] = useState<Community[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
 
-  const [communities, setCommunities] = useState<Community[]>([
-    hardcodedCommunity
-  ]);
-
-  const [posts, setPosts] = useState<Post[]>([
-    hardcodedPost
-  ]);
-  const [currentUser, setCurrentUser] = useState<{ username: string } | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const [selectedCommunityId, setSelectedCommunityId] = useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [feedFilter, setFeedFilter] = useState<FeedFilter>("my");
 
-  // Composer
   const [isComposing, setIsComposing] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState("");
   const [newPostBody, setNewPostBody] = useState("");
   const [composeCommunityId, setComposeCommunityId] = useState<number | null>(null);
 
-  // Create community
   const [communityNameInput, setCommunityNameInput] = useState("");
 
-  // Apply Modal
   const [applyingPost, setApplyingPost] = useState<Post | null>(null);
   const [applyText, setApplyText] = useState("");
   const [applyResult, setApplyResult] = useState("");
 
+  const [openDiscussion, setOpenDiscussion] = useState<Set<number>>(new Set());
+  const [commentsByPost, setCommentsByPost] = useState<Record<number, Comment[]>>({});
+  const [commentDraftByPost, setCommentDraftByPost] = useState<Record<number, string>>({});
+  const [replyDraftByComment, setReplyDraftByComment] = useState<Record<number, string>>({});
+  const [replyingToComment, setReplyingToComment] = useState<Record<number, boolean>>({});
 
-  useEffect(() => {
-    api.get("/auth/user/")
-      .then(res => setCurrentUser(res.data))
-      .catch(err => console.error("User load error:", err));
-  }, []);
+  const refreshMe = async () => {
+    const res = await api.get("/auth/user/");
+    setMe({ username: res.data.username, is_staff: !!res.data.is_staff });
+  };
 
+  const refreshCommunities = async () => {
+    const res = await api.get<Community[]>("/communities/");
+    setCommunities(res.data);
+  };
 
-  useEffect(() => {
-    api.get("/communities/")
-      .then((res) => {
-        setCommunities((prev) => [
-          prev[0],       
-          ...res.data   
-        ]);
-      })
-      .catch((err) => console.error("Community load error:", err));
-  }, []);
+  const refreshRecommended = async () => {
+    const res = await api.get<Community[]>("/communities/recommended/?k=6");
+    setRecommended(res.data);
+  };
 
+  const refreshPosts = async () => {
+    const res = await api.get<Post[]>("/posts/");
+    setPosts(res.data);
+  };
 
-// Load post
-  useEffect(() => {
-    api.get("/posts/")
-      .then((res) => {
-        setPosts((prev) => [
-          prev[0],      
-          ...res.data   
-        ]);
-      })
-      .catch((err) => console.error("Post load error:", err));
-  }, []);
-
-//join leave
-  const toggleJoinCommunity = async (id: number) => {
+  const loadAll = async () => {
+    setLoading(true);
     try {
-      await api.post(`/communities/${id}/join/`);
-      setCommunities((prev) =>
-        prev.map((c) =>
-          c.id === id ? { ...c, joined: !c.joined } : c
-        )
-      );
-    } catch (error) {
-      console.error("Join/Leave Error:", error);
-      alert("Could not update community membership.");
+      await Promise.allSettled([refreshMe(), refreshCommunities(), refreshRecommended(), refreshPosts()]);
+    } finally {
+      setLoading(false);
     }
   };
 
-  // ---------------------------
-  // CREATE COMMUNITY
-  // ---------------------------
-  const handleCreateCommunity = async () => {
-    const name = communityNameInput.trim();
-    if (!name) return;
-
-    try {
-      const res = await api.post("/communities/", {
-        name,
-        description: ""   // backend requires but we ignore it
-      });
-
-      setCommunities([...communities, res.data]);
-      setCommunityNameInput("");
-
-    } catch (error) {
-      console.error("Create community error:", error);
-      alert("Could not create community.");
-    }
+  const fetchComments = async (postId: number) => {
+    const res = await api.get<Comment[]>(`/comments/?postId=${postId}`);
+    setCommentsByPost((prev) => ({ ...prev, [postId]: res.data }));
   };
 
-  // ---------------------------
-  // FILTER COMMUNITIES
-  // ---------------------------
+  useEffect(() => {
+    loadAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const recScore = useMemo(() => {
+    const m: Record<number, number> = {};
+    for (const c of recommended) m[c.id] = c.score ?? 0;
+    return m;
+  }, [recommended]);
+
   const filteredCommunities = useMemo(() => {
     const term = searchTerm.toLowerCase();
-    return communities.filter((c) =>
-      c.name.toLowerCase().includes(term)
-    );
+    if (!term) return communities;
+    return communities.filter((c) => c.name.toLowerCase().includes(term));
   }, [communities, searchTerm]);
 
   const myCommunities = filteredCommunities.filter((c) => c.joined);
 
-  // ---------------------------
-  // FILTER POSTS
-  // ---------------------------
+  const otherCommunities = useMemo(() => {
+    return filteredCommunities
+      .filter((c) => !c.joined)
+      .sort((a, b) => (recScore[b.id] ?? 0) - (recScore[a.id] ?? 0) || a.name.localeCompare(b.name));
+  }, [filteredCommunities, recScore]);
+
+  const canSeeCommunity = (communityId: number) => {
+    if (me?.is_staff) return true;
+    return communities.find((c) => c.id === communityId)?.joined ?? false;
+  };
+
   const filteredPosts = useMemo(() => {
     const term = searchTerm.toLowerCase();
-
     return posts.filter((post) => {
+      if (!canSeeCommunity(post.communityId)) return false;
+
       const matchesSearch =
         !term ||
         post.title.toLowerCase().includes(term) ||
         post.body.toLowerCase().includes(term) ||
         post.author.toLowerCase().includes(term);
 
-      const matchesCommunity =
-        selectedCommunityId === null ||
-        post.communityId === selectedCommunityId;
+      const matchesSelected =
+        selectedCommunityId === null || post.communityId === selectedCommunityId;
 
-      const isInMyCommunities =
-        communities.find((c) => c.id === post.communityId)?.joined ?? false;
-
-      // backend already enforces community-only; keep the toggle UI
+      // Backend already enforces community-only visibility.
+      // Keep the toggle just for UI semantics:
       const matchesFeed = feedFilter === "all" ? true : true;
 
-      return matchesSearch && matchesCommunity && matchesFilter;
+      return matchesSearch && matchesSelected && matchesFeed;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posts, selectedCommunityId, searchTerm, feedFilter, communities, me]);
@@ -218,12 +195,15 @@ const Dash = () => {
     try {
       const res = await api.post<{ id: number; joined: boolean }>(`/communities/${id}/join/`);
 
+      // update local immediately
       if (typeof res.data?.joined === "boolean") {
         setCommunities((prev) => prev.map((c) => (c.id === id ? { ...c, joined: res.data.joined } : c)));
         setRecommended((prev) => prev.map((c) => (c.id === id ? { ...c, joined: res.data.joined } : c)));
+
         if (!res.data.joined && selectedCommunityId === id) setSelectedCommunityId(null);
       }
 
+      // refresh authoritative data
       await Promise.allSettled([refreshCommunities(), refreshRecommended(), refreshPosts()]);
     } catch (e) {
       console.error("join/leave error:", e);
@@ -231,76 +211,172 @@ const Dash = () => {
     }
   };
 
-  const joinCommunity = async (id: number) => {
-    const isJoined = communities.find((c) => c.id === id)?.joined ?? false;
-    if (isJoined) return;
-    await joinOrLeaveCommunity(id);
+  const handleCreateCommunity = async () => {
+    const name = communityNameInput.trim();
+    if (!name) return;
+
+    try {
+      await api.post("/communities/", { name, description: "" });
+      setCommunityNameInput("");
+      await Promise.allSettled([refreshCommunities(), refreshRecommended()]);
+    } catch (e) {
+      console.error(e);
+      alert(`Could not create community. ${errText(e)}`);
+    }
   };
 
-  // ---------------------------
-  // CREATE POST
-  // ---------------------------
   const handleCreatePost = async () => {
     if (!newPostTitle.trim() || !newPostBody.trim()) return;
 
-    const communityId =
-      composeCommunityId ??
-      selectedCommunityId ??
-      (myCommunities[0]?.id ?? null);
+    const targetCommunityId =
+      composeCommunityId ?? selectedCommunityId ?? (myCommunities[0]?.id ?? null);
 
-    if (!communityId) {
-      alert("You must join a community first.");
+    if (!targetCommunityId) {
+      alert("Join a community first.");
       return;
     }
 
     try {
-      const res = await api.post("/posts/", {
-        community: communityId,
+      await api.post("/posts/", {
+        community: targetCommunityId,
         title: newPostTitle.trim(),
         body: newPostBody.trim(),
       });
 
-      setPosts([res.data, ...posts]);
-    } catch (error) {
-      console.error("Create post error:", error);
-      alert("Could not create post.");
-    }
+      setNewPostTitle("");
+      setNewPostBody("");
+      setIsComposing(false);
+      setComposeCommunityId(null);
 
-    setIsComposing(false);
-    setNewPostTitle("");
-    setNewPostBody("");
-    setComposeCommunityId(null);
+      await refreshPosts();
+    } catch (e) {
+      console.error(e);
+      alert(`Could not create post. ${errText(e)}`);
+    }
   };
 
-  // ---------------------------
-  // DELETE POST
-  // ---------------------------
-  const deletePost = async (id: number) => {
+  const toggleDiscussion = async (postId: number) => {
+    const next = new Set(openDiscussion);
+    if (next.has(postId)) {
+      next.delete(postId);
+      setOpenDiscussion(next);
+      return;
+    }
+    next.add(postId);
+    setOpenDiscussion(next);
+
     try {
-      await api.delete(`/posts/${id}/`);
-      setPosts(prev => prev.filter(p => p.id !== id));
-    } catch (error) {
-      console.error("Delete post error:", error);
-      alert("Could not delete post.");
+      await fetchComments(postId);
+    } catch (e) {
+      console.error(e);
+      alert(`Could not load comments. ${errText(e)}`);
     }
   };
+
+  const addComment = async (postId: number, body: string, parent: number | null) => {
+    if (!body.trim()) return;
+
+    try {
+      await api.post("/comments/", { post: postId, parent, body: body.trim() });
+      await Promise.allSettled([fetchComments(postId), refreshPosts()]);
+    } catch (e) {
+      console.error(e);
+      alert(`Could not comment. ${errText(e)}`);
+      return;
+    }
+
+    if (parent) {
+      setReplyDraftByComment((prev) => ({ ...prev, [parent]: "" }));
+      setReplyingToComment((prev) => ({ ...prev, [parent]: false }));
+    } else {
+      setCommentDraftByPost((prev) => ({ ...prev, [postId]: "" }));
+    }
+  };
+
+  const canDeleteComment = (c: Comment) => {
+    if (!me) return false;
+    return me.is_staff || c.author === me.username;
+  };
+
+  const removeComment = async (postId: number, commentId: number) => {
+    try {
+      await api.delete(`/comments/${commentId}/`);
+      await Promise.allSettled([fetchComments(postId), refreshPosts()]);
+    } catch (e) {
+      console.error(e);
+      alert(`Delete comment failed. ${errText(e)}`);
+    }
+  };
+
+  const renderCommentNodes = (postId: number, nodes: CommentNode[], depth = 0) =>
+    nodes.map((c) => (
+      <div key={c.id} style={{ marginLeft: depth * 16, padding: "8px 0" }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <strong>{c.author}</strong>
+          <span style={{ fontSize: 12, opacity: 0.7 }}>{safeFormatTime(c.createdAt)}</span>
+          {canDeleteComment(c) && (
+            <button className="delete-btn" onClick={() => removeComment(postId, c.id)}>
+              🗑
+            </button>
+          )}
+        </div>
+
+        <div style={{ marginTop: 4 }}>{c.body}</div>
+
+        <div style={{ marginTop: 6 }}>
+          <button
+            className="btn-secondary"
+            onClick={() => setReplyingToComment((prev) => ({ ...prev, [c.id]: !prev[c.id] }))}
+          >
+            Reply
+          </button>
+        </div>
+
+        {replyingToComment[c.id] && (
+          <div style={{ marginTop: 8 }}>
+            <textarea
+              placeholder="Write a reply..."
+              value={replyDraftByComment[c.id] ?? ""}
+              onChange={(e) => setReplyDraftByComment((prev) => ({ ...prev, [c.id]: e.target.value }))}
+            />
+            <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+              <button className="btn-primary" onClick={() => addComment(postId, replyDraftByComment[c.id] ?? "", c.id)}>
+                Reply
+              </button>
+              <button className="btn-secondary" onClick={() => setReplyingToComment((prev) => ({ ...prev, [c.id]: false }))}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {c.children.length > 0 && (
+          <div style={{ marginTop: 6 }}>{renderCommentNodes(postId, c.children, depth + 1)}</div>
+        )}
+      </div>
+    ));
+
+  if (loading) return <div className="container mt-4">Loading dashboard...</div>;
 
   return (
     <div className="dashboard-container">
       <aside className="sidebar">
-        <h3>My Communities</h3>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <h3 style={{ margin: 0 }}>My Communities</h3>
+          {/* <button className="btn-secondary" onClick={loadAll}>Refresh</button> */}
+        </div>
+
         <ul>
-          {myCommunities.map((c) => (
-            <li
-              key={c.id}
-              className={selectedCommunityId === c.id ? "active-community" : ""}
-            >
-              <span onClick={() => setSelectedCommunityId(c.id)}>{c.name}</span>
-              <button className="leave-btn" onClick={() => toggleJoinCommunity(c.id)}>
-                ❌
-              </button>
-            </li>
-          ))}
+          {myCommunities.length === 0 ? (
+            <li style={{ opacity: 0.7 }}>No joined communities yet.</li>
+          ) : (
+            myCommunities.map((c) => (
+              <li key={c.id} className={selectedCommunityId === c.id ? "active-community" : ""}>
+                <span onClick={() => setSelectedCommunityId(c.id)}>{c.name}</span>
+                <button className="leave-btn" onClick={() => joinOrLeaveCommunity(c.id)}>❌</button>
+              </li>
+            ))
+          )}
         </ul>
 
         <h4 className="sidebar-subheading">Suggested for you</h4>
@@ -308,42 +384,22 @@ const Dash = () => {
           <p style={{ opacity: 0.7 }}>(Complete questionnaire for better matches)</p>
         ) : (
           <ul>
-            {recommended.slice(0, 6).map((c) => {
-              const joinedNow = communities.find((x) => x.id === c.id)?.joined ?? c.joined;
-              return (
-                <li key={c.id} style={rowStyle}>
-                  <span style={{ flex: 1, cursor: "pointer" }} onClick={() => setSelectedCommunityId(c.id)}>
-                    {c.name}{" "}
-                    <small style={{ opacity: 0.7 }}>
-                      (score {typeof c.score === "number" ? c.score.toFixed(2) : "—"})
-                    </small>
-                  </span>
-                  {joinedNow ? (
-                    <button
-                      type="button"
-                      className="leave-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        leaveCommunity(c.id);
-                      }}
-                    >
-                      ❌
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="heart-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        joinCommunity(c.id);
-                      }}
-                    >
-                      ❤️
-                    </button>
-                  )}
-                </li>
-              );
-            })}
+            {recommended.slice(0, 6).map((c) => (
+              <li key={c.id}>
+                <span onClick={() => setSelectedCommunityId(c.id)}>
+                  {c.name}{" "}
+                  <small style={{ opacity: 0.7 }}>
+                    (score {typeof c.score === "number" ? c.score.toFixed(2) : "—"})
+                  </small>
+                </span>
+                <button
+                  className={c.joined ? "leave-btn" : "heart-btn"}
+                  onClick={() => joinOrLeaveCommunity(c.id)}
+                >
+                  {c.joined ? "❌" : "❤️"}
+                </button>
+              </li>
+            ))}
           </ul>
         )}
 
@@ -351,15 +407,15 @@ const Dash = () => {
         <ul>
           {otherCommunities.map((c) => (
             <li key={c.id}>
-              <span onClick={() => setSelectedCommunityId(c.id)}>{c.name}</span>
-              <button className="heart-btn" onClick={() => toggleJoinCommunity(c.id)}>
-                ❤️
-              </button>
+              <span onClick={() => setSelectedCommunityId(c.id)}>
+                {c.name}
+                {(recScore[c.id] ?? 0) > 0 && <small style={{ opacity: 0.7 }}> (top match)</small>}
+              </span>
+              <button className="heart-btn" onClick={() => joinOrLeaveCommunity(c.id)}>❤️</button>
             </li>
           ))}
         </ul>
 
-        {/* CREATE COMMUNITY */}
         <div className="create-community">
           <input
             type="text"
@@ -367,15 +423,13 @@ const Dash = () => {
             value={communityNameInput}
             onChange={(e) => setCommunityNameInput(e.target.value)}
           />
-          <button type="button" className="join-btn" onClick={handleCreateCommunity}>
+          <button className="join-btn" onClick={handleCreateCommunity}>
             + Create Community
           </button>
         </div>
       </aside>
 
       <main className="feed">
-
-        {/* Search */}
         <div className="search-bar">
           <input
             type="text"
@@ -388,7 +442,6 @@ const Dash = () => {
         <div className="composer-wrapper">
           {!isComposing ? (
             <button
-              type="button"
               className="post-btn full-width"
               onClick={() => {
                 if (myCommunities.length === 0) return alert("Join a community first.");
@@ -402,17 +455,11 @@ const Dash = () => {
               <label>
                 Posting to:
                 <select
-                  value={
-                    composeCommunityId ??
-                    selectedCommunityId ??
-                    (myCommunities[0]?.id ?? "")
-                  }
+                  value={composeCommunityId ?? selectedCommunityId ?? (myCommunities[0]?.id ?? "")}
                   onChange={(e) => setComposeCommunityId(Number(e.target.value))}
                 >
                   {myCommunities.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} {c.joined ? "(joined)" : ""}
-                    </option>
+                    <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
               </label>
@@ -433,7 +480,6 @@ const Dash = () => {
 
               <div className="composer-actions">
                 <button
-                  type="button"
                   className="btn-secondary"
                   onClick={() => {
                     setIsComposing(false);
@@ -446,10 +492,9 @@ const Dash = () => {
                 </button>
 
                 <button
-                  type="button"
                   className="btn-primary"
-                  onClick={handleCreatePost}
                   disabled={!newPostTitle.trim() || !newPostBody.trim()}
+                  onClick={handleCreatePost}
                 >
                   Post
                 </button>
@@ -460,14 +505,13 @@ const Dash = () => {
 
         <div className="feed-toggle">
           <button
-            type="button"
             className={`toggle-btn ${feedFilter === "my" ? "active" : ""}`}
             onClick={() => setFeedFilter("my")}
           >
-            My communities
+            {/* My communities */}
+            Community posts
           </button>
           <button
-            type="button"
             className={`toggle-btn ${feedFilter === "all" ? "active" : ""}`}
             onClick={() => {
               setFeedFilter("all");
@@ -483,42 +527,35 @@ const Dash = () => {
             <p className="empty-feed-msg">No posts yet — create one!</p>
           ) : (
             filteredPosts.map((post) => {
-              const communityName = communities.find((c) => c.id === post.communityId)?.name ?? "Unknown";
+              const communityName =
+                communities.find((c) => c.id === post.communityId)?.name ?? "Unknown";
 
               const isOpen = openDiscussion.has(post.id);
               const loadedComments = commentsByPost[post.id] ?? [];
               const tree = buildCommentTree(loadedComments);
 
-              const count = typeof post.commentsCount === "number" ? post.commentsCount : loadedComments.length;
-
-              const isOwner = currentUser?.username === post.author;
+              const count =
+                typeof post.commentsCount === "number"
+                  ? post.commentsCount
+                  : loadedComments.length;
 
               return (
                 <article key={post.id} className="post-card">
                   <div className="post-meta">
                     <span className="post-community">{communityName}</span>
                     <span className="post-author">Posted by {post.author}</span>
-
-                    {isOwner && (
-                      <button
-                        className="delete-btn"
-                        onClick={() => deletePost(post.id)}
-                      >
-                        🗑 Delete
-                      </button>
-                    )}
+                    <span className="post-time">{safeFormatTime(post.createdAt)}</span>
                   </div>
 
                   <h3 className="post-title">{post.title}</h3>
                   <p className="post-body">{post.body}</p>
 
                   <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                    <button type="button" className="btn-secondary" onClick={() => toggleDiscussion(post.id)}>
+                    <button className="btn-secondary" onClick={() => toggleDiscussion(post.id)}>
                       {isOpen ? "Hide" : "Show"} Discussion ({count})
                     </button>
 
                     <button
-                      type="button"
                       className="apply-btn"
                       onClick={() => {
                         setApplyingPost(post);
@@ -537,10 +574,12 @@ const Dash = () => {
                       <textarea
                         placeholder="Write a comment..."
                         value={commentDraftByPost[post.id] ?? ""}
-                        onChange={(e) => setCommentDraftByPost((prev) => ({ ...prev, [post.id]: e.target.value }))}
+                        onChange={(e) =>
+                          setCommentDraftByPost((prev) => ({ ...prev, [post.id]: e.target.value }))
+                        }
                       />
                       <div style={{ marginTop: 6 }}>
-                        <button type="button" className="btn-primary" onClick={() => addComment(post.id, commentDraftByPost[post.id] ?? "", null)}>
+                        <button className="btn-primary" onClick={() => addComment(post.id, commentDraftByPost[post.id] ?? "", null)}>
                           Comment
                         </button>
                       </div>
@@ -560,7 +599,6 @@ const Dash = () => {
           )}
         </div>
 
-        {/* APPLY MODAL */}
         {applyingPost && (
           <div className="apply-modal">
             <div className="apply-modal-content">
@@ -574,13 +612,12 @@ const Dash = () => {
               />
 
               <button
-                type="button"
                 className="btn-primary"
-                onClick={() =>
+                onClick={() => {
                   setApplyResult(
                     `Based on "${applyingPost.title}", here's how it applies to your situation:\n\n${applyText}`
-                  )
-                }
+                  );
+                }}
               >
                 Generate
               </button>
@@ -593,7 +630,6 @@ const Dash = () => {
               )}
 
               <button
-                type="button"
                 className="btn-secondary"
                 onClick={() => {
                   setApplyingPost(null);
