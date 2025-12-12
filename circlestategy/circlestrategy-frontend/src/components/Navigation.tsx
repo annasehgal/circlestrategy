@@ -17,8 +17,9 @@ const Navigation: React.FC<NavigationProps> = ({
   isAdmin,
   logout,
 }) => {
+  const protectedPages: Page[] = ["dash", "profile", "checkin", "questionnaire"];
   const handleProtectedClick = (page: Page) => {
-    if (!loggedIn && page === "dash") {
+    if (!loggedIn && protectedPages.includes(page)) {
       setCurrentPage("login");
     } else {
       setCurrentPage(page);
