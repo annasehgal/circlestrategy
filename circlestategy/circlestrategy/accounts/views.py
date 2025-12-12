@@ -14,6 +14,8 @@ from .models import CheckIn
 from .serializers import CheckInSerializer
 from .models import Comment 
 from .serializers import CommentSerializer
+from .recommendations import recommend_communities
+from rest_framework.exceptions import PermissionDenied
 
 # def homepage(APIView):
 #     return redirect('login')
@@ -68,6 +70,9 @@ class QuestionnaireView(APIView):
         profile.questionnaire = request.data
         profile.has_completed_questionnaire = True
         profile.save()
+        recs = recommend_communities(profile, k=2)#top 2 are recommended
+        for (c, _s) in recs:
+            c.members.add(request.user)
         return Response(ProfileSerializer(profile).data)
 
 class ServerInfoView(APIView):
@@ -84,7 +89,6 @@ class CheckInListCreateView(generics.ListCreateAPIView):
     queryset = CheckIn.objects.all().order_by('-timestamp')
     serializer_class = CheckInSerializer
     permission_classes = [permissions.IsAuthenticated]
-
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
