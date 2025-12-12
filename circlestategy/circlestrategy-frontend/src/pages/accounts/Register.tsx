@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import axios from "axios";
 import api from "../../api/axios";
+import "../../Register.css";
+
 
 type Props = {
   onRegistered: () => void;
