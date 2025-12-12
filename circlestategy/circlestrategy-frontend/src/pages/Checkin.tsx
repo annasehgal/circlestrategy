@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import axios from "../api/axios";
 
 interface Position {
   latitude: number;
@@ -18,32 +18,33 @@ const CheckInMap: React.FC = () => {
   const [position, setPosition] = useState<Position | null>(null);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
 
-  const API_URL = "http://localhost:8000/api/checkins/";
+  // const API_URL = "http://localhost:8000/api/checkins/";
 
   const fetchCheckIns = async () => {
-    const res = await axios.get<CheckIn[]>(API_URL, {
-      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-    });
+    // const res = await axios.get<CheckIn[]>(API_URL, {
+    //   headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    // });
+    const res = await axios.get<CheckIn[]>("/checkins/");
     setCheckIns(res.data);
   };
 
   const checkIn = () => {
-    if (navigator.geolocation) {
+    if(!navigator.geolocation){
+      alert("Geolocation not supported.");
+      return;
+    }
       navigator.geolocation.getCurrentPosition(async (pos) => {
         const coords: Position = {
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
         };
         setPosition(coords);
-
-        await axios.post(API_URL, coords, {
-          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-        });
+        // await axios.post("/checkin/", coords, {
+        //   headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+        await axios.post("/checkins/", coords);
+        // });
         fetchCheckIns();
       });
-    } else {
-      alert("Geolocation not supported.");
-    }
   };
 
   useEffect(() => {

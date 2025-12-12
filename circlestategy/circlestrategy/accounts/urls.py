@@ -3,6 +3,7 @@ from .views import RegisterView, LoginView, LogoutView, UserView, ServerInfoView
 from rest_framework_simplejwt.views import TokenRefreshView
 from accounts.community_views import CommunityListCreateView, PostListCreateView, JoinCommunityView
 from .views import CheckInListCreateView
+from .views import CommentListCreateView
 
 urlpatterns = [
     path("auth/register/", RegisterView.as_view(), name="register"),
@@ -21,4 +22,5 @@ urlpatterns = [
     path("checkins/", CheckInListCreateView.as_view(), name="checkins"),
     # path("communities/", CommunityView.as_view(), name="communities"),
     # path("posts/", PostView.as_view(), name="posts"),
+    path("comments/", CommentListCreateView.as_view(), name="comments"),
 ]
