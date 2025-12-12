@@ -80,12 +80,13 @@ class PostSerializer(serializers.ModelSerializer):
     communityId = serializers.IntegerField(source="community.id", read_only=True)
     author = serializers.CharField(source="author.username", read_only=True)
     createdAt = serializers.DateTimeField(source="created_at", read_only=True)
-    community = serializers.PrimaryKeyRelatedField(
-        queryset=Community.objects.all(), write_only=True
-    )
+    commentsCount = serializers.SerializerMethodField()
+    community = serializers.PrimaryKeyRelatedField(queryset=Community.objects.all(), write_only=True)
     class Meta:
         model = Post
-        fields = ["id", "community", "communityId", "author", "title", "body", "createdAt"]
+        fields = ["id", "community", "communityId", "author", "title", "body", "createdAt", "commentsCount"]
+    def get_commentsCount(self, obj):
+        return obj.comments.count()
 
 class CheckInSerializer(serializers.ModelSerializer):
     user = serializers.StringRelatedField(read_only=True)
@@ -100,4 +101,11 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ["id", "post", "author", "body", "createdAt"]
+        fields = ["id", "post", "parent", "author", "body", "createdAt"]
+    
+    def validate(self, data):
+        post = data.get("post")
+        parent = data.get("parent")
+        if parent and post and parent.post_id != post.id:
+            raise serializers.ValidationError("Not sent reply to the post")
+        return data
