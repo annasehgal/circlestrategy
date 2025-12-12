@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import api from "../../api/axios";
+import "../../Login.css";
 
 type Props = {
   onSuccess: () => void;
