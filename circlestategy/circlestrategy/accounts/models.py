@@ -19,12 +19,9 @@ class Profile(models.Model):
 class Community(models.Model):
     name = models.CharField(max_length=255, unique=True)
     description = models.TextField(blank=True)
-    created_by = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="communities_created"
-    )
-    members = models.ManyToManyField(
-        User, related_name="joined_communities", blank=True
-    )
+    tags = models.JSONField(default=list, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="communities_created")
+    members = models.ManyToManyField(User, related_name="joined_communities", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
