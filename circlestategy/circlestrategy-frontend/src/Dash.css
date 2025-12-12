@@ -357,3 +357,34 @@
   border: 1px solid #ddd;
 }
 
+.delete-btn {
+  background: none;
+  border: none;
+  color: #d9534f;
+  font-size: 14px;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.delete-btn:hover {
+  color: #b52b27;
+  text-decoration: underline;
+}
+
+.delete-btn {
+  background: none;
+  border: none;
+  color: #d9534f;
+  font-size: 14px;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.delete-btn:hover {
+  color: #b52b27;
+  text-decoration: underline;
+}
+
+.post-time {
+  display: none;
+}

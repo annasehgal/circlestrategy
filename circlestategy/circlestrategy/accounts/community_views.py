@@ -31,17 +31,21 @@ class JoinCommunityView(APIView):
 
     def post(self, request, pk):
         community = get_object_or_404(Community, pk=pk)
-        # community.members.add(request.user)
         user = request.user
-        # if community.members.filter(id=user.id).exists():
-        #     community.members.remove(user)
-        #     return Response({"id": community.id, "joined": False})
-        # community.members.add(user)
+
+        # Toggle logic
         if community.members.filter(id=user.id).exists():
             community.members.remove(user)
-            return Response({"id": community.id, "joined": False})
-        community.members.add(user)
-        return Response({"id": community.id, "joined": True})
+            joined = False
+        else:
+            community.members.add(user)
+            joined = True
+
+        return Response({
+            "id": community.id,
+            "joined": joined
+        })
+
 
 class PostListCreateView(generics.ListCreateAPIView):
     serializer_class = PostSerializer
@@ -67,14 +71,15 @@ class PostListCreateView(generics.ListCreateAPIView):
         # community_id = self.request.data.get("communityId")
         # community = get_object_or_404(Community, pk=community_id)
         # serializer.save(author=self.request.user, community=community)
-        # community = serializer.validated_data["community"]
-        # if not community.members.filter(id=self.request.user.id).exists():
-        #     raise PermissionDenied("Join the community before posting.")
-        # serializer.save(author=self.request.user)
-        user = self.request.user
-        if not user.is_authenticated:
-            raise PermissionDenied("Login required.")
-        community = serializer.validated_data["community"]
-        if (not user.is_staff) and (not community.members.filter(id=user.id).exists()):
-            raise PermissionDenied("Join the community before posting.")
-        serializer.save(author=user)
+        serializer.save(author=self.request.user)
+
+class PostDetailDestroyView(generics.DestroyAPIView):
+    queryset = Post.objects.all()
+    serializer_class = PostSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_destroy(self, instance):
+        # Only the author or staff can delete
+        if instance.author != self.request.user and not self.request.user.is_staff:
+            raise PermissionDenied("You can only delete your own posts.")
+        super().perform_destroy(instance)
