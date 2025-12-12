@@ -4,6 +4,7 @@ from rest_framework import generics, permissions
 from django.shortcuts import get_object_or_404
 from .models import Community, Post
 from .serializers import CommunitySerializer, PostSerializer
+from rest_framework.exceptions import PermissionDenied
 class CommunityListCreateView(generics.ListCreateAPIView):
     queryset = Community.objects.all()
     serializer_class = CommunitySerializer
@@ -46,4 +47,7 @@ class PostListCreateView(generics.ListCreateAPIView):
         # community_id = self.request.data.get("communityId")
         # community = get_object_or_404(Community, pk=community_id)
         # serializer.save(author=self.request.user, community=community)
+        community = serializer.validated_data["community"]
+        if not community.members.filter(id=self.request.user.id).exists():
+            raise PermissionDenied("Join the community before posting.")
         serializer.save(author=self.request.user)
