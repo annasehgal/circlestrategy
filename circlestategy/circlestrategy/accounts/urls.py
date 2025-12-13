@@ -1,12 +1,13 @@
 from django.urls import path
-from .views import RegisterView, LoginView, LogoutView, UserView, ServerInfoView, QuestionnaireView
+from accounts.views import RegisterView, LoginView, LogoutView, UserView, ServerInfoView, QuestionnaireView
 from rest_framework_simplejwt.views import TokenRefreshView
-from .community_views import CommunityListCreateView, PostListCreateView, JoinCommunityView, PostDetailDestroyView
-from .views import CheckInListCreateView
-from .views import CommentListCreateView
-from .comment_views import CommentListCreateView, CommentDetailDestroyView
-from .recommendation_views import RecommendedCommunitiesView
-from .ai_views import AISummarizeView, AIChatView, AIPartnersView
+from accounts.community_views import CommunityListCreateView, PostListCreateView, JoinCommunityView, PostDetailDestroyView
+from accounts.views import CheckInListCreateView
+from accounts.views import CommentListCreateView
+from accounts.comment_views import CommentListCreateView, CommentDetailDestroyView
+from accounts.recommendation_views import RecommendedCommunitiesView
+from accounts.ai_views import AISummarizeView, AIChatView, AIPartnersView
+from accounts.ai_views import AISummarizeView, AIChatView, AIPartnersView, AIPlacesView
 
 urlpatterns = [
     path("auth/register/", RegisterView.as_view(), name="register"),
@@ -33,4 +34,5 @@ urlpatterns = [
     path("ai/summarize/", AISummarizeView.as_view()),
     path("ai/chat/", AIChatView.as_view()),
     path("ai/partners/", AIPartnersView.as_view()),
+    path("ai/places/", AIPlacesView.as_view()),
 ]
