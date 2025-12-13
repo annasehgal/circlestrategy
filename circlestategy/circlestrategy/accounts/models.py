@@ -31,15 +31,13 @@ class Community(models.Model):
         return self.name
 
 class Post(models.Model):
-    community = models.ForeignKey(
-        Community, on_delete=models.CASCADE, related_name="posts"
-    )
-    author = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="posts"
-    )
+    community = models.ForeignKey(Community, on_delete=models.CASCADE, related_name="posts")
+    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="posts")
     title = models.CharField(max_length=255)
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
+    ai_summary = models.TextField(blank=True, default="")
+    summary_updated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
