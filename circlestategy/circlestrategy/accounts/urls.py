@@ -31,6 +31,5 @@ urlpatterns = [
     path("communities/recommended/", RecommendedCommunitiesView.as_view(), name="communities_recommended"),
     path("ai/summarize/", AISummarizeView.as_view()),
     path("ai/chat/", AIChatView.as_view()),
-    path("ai/events/", AIEventsView.as_view()),
     path("ai/partners/", AIPartnersView.as_view()),
 ]
