@@ -146,6 +146,20 @@ const Dash = () => {
     if (applyingPost) chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chatMessages, applyingPost]);
 
+  const canDeletePost = (post: Post) => {
+    if (!me) return false;
+    return me.is_staff || post.author === me.username;
+  };
+
+  const deletePost = async (id: number) => {
+  try {
+    await api.delete(`/posts/${id}/`);
+    await refreshPosts();
+  } catch (e) {
+    alert("Could not delete post.");
+  }
+};
+
   const refreshMe = async () => {
     const res = await api.get("/auth/user/");
     setMe({ username: res.data.username, is_staff: !!res.data.is_staff });
@@ -174,6 +188,8 @@ const Dash = () => {
       setLoading(false);
     }
   };
+
+
 
   const fetchComments = async (postId: number) => {
     const res = await api.get<Comment[]>(`/comments/?postId=${postId}`);
@@ -578,23 +594,26 @@ const Dash = () => {
           <p style={{ opacity: 0.7 }}>(Complete questionnaire for better matches)</p>
         ) : (
           <ul>
-            {recommended.slice(0, 6).map((c) => (
-              <li key={c.id}>
-                <span onClick={() => setSelectedCommunityId(c.id)}>
-                  {c.name}{" "}
-                  <small style={{ opacity: 0.7 }}>
-                    (score {typeof c.score === "number" ? c.score.toFixed(2) : "—"})
-                  </small>
-                </span>
-                <button
-                  className={c.joined ? "leave-btn" : "heart-btn"}
-                  onClick={() => joinOrLeaveCommunity(c.id)}
-                >
-                  {c.joined ? "❌" : "❤️"}
-                </button>
-              </li>
-            ))}
-          </ul>
+            {recommended
+              .filter((c) => !c.joined)
+              .slice(0, 6)
+              .map((c) => (
+                <li key={c.id}>
+                  <span onClick={() => setSelectedCommunityId(c.id)}>
+                    {c.name}{" "}
+                    <small style={{ opacity: 0.7 }}>
+                      (score {typeof c.score === "number" ? c.score.toFixed(2) : "—"})
+                    </small>
+                  </span>
+                  <button
+                    className={c.joined ? "leave-btn" : "heart-btn"}
+                    onClick={() => joinOrLeaveCommunity(c.id)}
+                  >
+                    {c.joined ? "❌" : "❤️"}
+                  </button>
+                </li>
+              ))}
+            </ul>
         )}
 
         <h4 className="sidebar-subheading">Discover Communities</h4>
@@ -761,6 +780,15 @@ const Dash = () => {
                         <span className="post-community">{communityName}</span>
                         <span className="post-author">Posted by {post.author}</span>
                         <span className="post-time">{safeFormatTime(post.createdAt)}</span>
+
+                        {canDeletePost(post) && (
+                          <button
+                            className="delete-btn"
+                            onClick={() => deletePost(post.id)}
+                          >
+                            🗑 Delete
+                          </button>
+                        )}
                       </div>
 
                       <h3 className="post-title">{post.title}</h3>
