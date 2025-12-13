@@ -44,7 +44,7 @@ const About = () => {
           </p>
         </div>
         <div className="about-image">
-          <img src="/images/placeholder.jpeg" alt="Co-founder of CircleStrategy" />
+          <img src="/images/anna-about.png" alt="Co-founder of CircleStrategy" />
         </div>
       </section>
 
@@ -67,4 +67,3 @@ const About = () => {
 };
 
 export default About;
-
