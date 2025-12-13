@@ -73,12 +73,12 @@ class PostListCreateView(generics.ListCreateAPIView):
         # serializer.save(author=self.request.user, community=community)
         serializer.save(author=self.request.user)
 
-# class PostDetailDestroyView(generics.DestroyAPIView):
-#     queryset = Post.objects.all()
-#     serializer_class = PostSerializer
-#     permission_classes = [permissions.IsAuthenticated]
+class PostDetailDestroyView(generics.DestroyAPIView):
+     queryset = Post.objects.all()
+     serializer_class = PostSerializer
+     permission_classes = [permissions.IsAuthenticated]
 
-#     def perform_destroy(self, instance):
-#         if instance.author != self.request.user and not self.request.user.is_staff:
-#             raise PermissionDenied("You can only delete your own posts.")
-#         super().perform_destroy(instance)
+     def perform_destroy(self, instance):
+         if instance.author != self.request.user and not self.request.user.is_staff:
+             raise PermissionDenied("You can only delete your own posts.")
+         super().perform_destroy(instance)
