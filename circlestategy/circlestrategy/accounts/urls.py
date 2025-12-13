@@ -1,7 +1,7 @@
 from django.urls import path
 from .views import RegisterView, LoginView, LogoutView, UserView, ServerInfoView, QuestionnaireView
 from rest_framework_simplejwt.views import TokenRefreshView
-from .community_views import CommunityListCreateView, PostListCreateView, JoinCommunityView
+from .community_views import CommunityListCreateView, PostListCreateView, JoinCommunityView, PostDetailDestroyView
 from .views import CheckInListCreateView
 from .views import CommentListCreateView
 from .comment_views import CommentListCreateView, CommentDetailDestroyView
@@ -19,6 +19,7 @@ urlpatterns = [
     path("communities/", CommunityListCreateView.as_view(), name="communities"),
     path("communities/<int:pk>/join/", JoinCommunityView.as_view(),name="community_join",),
     path("posts/", PostListCreateView.as_view(), name="posts"),
+    path("posts/<int:pk>/", PostDetailDestroyView.as_view(), name="post-detail"),
     path("server_info/", ServerInfoView.as_view(), name="server_info"),
     path("", LoginView.as_view(), name = "login as homepage", ), #to do, make homepage view later on but for the time being just redirect to login page
     path("server_info/", ServerInfoView.as_view(), name="server_info"),
