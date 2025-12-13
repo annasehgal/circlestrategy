@@ -6,7 +6,7 @@ from .views import CheckInListCreateView
 from .views import CommentListCreateView
 from .comment_views import CommentListCreateView, CommentDetailDestroyView
 from .recommendation_views import RecommendedCommunitiesView
-from .ai_views import AISummarizeView, AIChatView, AIEventsView, AIPartnersView
+from .ai_views import AISummarizeView, AIChatView, AIPartnersView
 
 urlpatterns = [
     path("auth/register/", RegisterView.as_view(), name="register"),
@@ -32,6 +32,5 @@ urlpatterns = [
     path("communities/recommended/", RecommendedCommunitiesView.as_view(), name="communities_recommended"),
     path("ai/summarize/", AISummarizeView.as_view()),
     path("ai/chat/", AIChatView.as_view()),
-    path("ai/events/", AIEventsView.as_view()),
     path("ai/partners/", AIPartnersView.as_view()),
 ]

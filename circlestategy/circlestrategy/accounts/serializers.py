@@ -81,9 +81,11 @@ class PostSerializer(serializers.ModelSerializer):
     commentsCount = serializers.SerializerMethodField()
     community = serializers.PrimaryKeyRelatedField(queryset=Community.objects.all(), write_only=True)
     aiSummary = serializers.CharField(source="ai_summary", read_only=True, allow_blank=True, allow_null=True)
+    category = serializers.ChoiceField(choices=["feed", "events", "partners"], required=False, default="feed")
+    link = serializers.URLField(required=False, allow_blank=True, allow_null=True)
     class Meta:
         model = Post
-        fields = ["id", "community", "communityId", "author", "title", "body", "createdAt", "commentsCount", "aiSummary",]
+        fields = ["id", "community", "communityId", "author", "title", "body", "createdAt", "commentsCount", "aiSummary", "category", "link",]
     def get_commentsCount(self, obj):
         return obj.comments.count()
 
@@ -106,7 +108,7 @@ class CommentSerializer(serializers.ModelSerializer):
         post = data.get("post")
         parent = data.get("parent")
         if parent and post and parent.post_id != post.id:
-            raise serializers.ValidationError("Not sent reply to the post")
+            raise serializers.ValidationError("Reply failure")
         return data
     
 class ChatMessageSerializer(serializers.Serializer):

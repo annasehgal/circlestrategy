@@ -21,6 +21,8 @@ type Post = {
   createdAt: string;
   commentsCount?: number;
   aiSummary?: string | null;
+  category?: "feed" | "events" | "partners";
+  link?: string | null;
 };
 
 type Comment = {
@@ -121,13 +123,16 @@ const Dash = () => {
   const [now, setNow] = useState(Date.now());
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
-  const [eventsPrompt, setEventsPrompt] = useState("");
-  const [eventsResult, setEventsResult] = useState("");
-  const [eventsLoading, setEventsLoading] = useState(false);
-
   const [partnersPrompt, setPartnersPrompt] = useState("");
   const [partnersResult, setPartnersResult] = useState("");
   const [partnersLoading, setPartnersLoading] = useState(false);
+
+  const [eventsSearch, setEventsSearch] = useState("");
+  const [isEventComposing, setIsEventComposing] = useState(false);
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventBody, setEventBody] = useState("");
+  const [eventLink, setEventLink] = useState("");
+  const [eventCommunityId, setEventCommunityId] = useState<number | null>(null);
 
   const cooldownRemaining = Math.max(0, Math.ceil((chatCooldownUntil - now) / 1000));
 
@@ -239,6 +244,8 @@ const Dash = () => {
   const filteredPosts = useMemo(() => {
     const term = searchTerm.toLowerCase();
     return posts.filter((post) => {
+      const cat = post.category ?? "feed";
+      if (cat !== "feed") return false;
       if (!canSeeCommunity(post.communityId)) return false;
 
       const matchesSearch =
@@ -248,12 +255,28 @@ const Dash = () => {
         post.author.toLowerCase().includes(term);
 
       const matchesSelected = selectedCommunityId === null || post.communityId === selectedCommunityId;
-
       const matchesFeed = feedFilter === "all" ? true : true;
 
       return matchesSearch && matchesSelected && matchesFeed;
     });
   }, [posts, selectedCommunityId, searchTerm, feedFilter, communities, me]);
+
+  const eventPosts = useMemo(() => {
+    const term = eventsSearch.toLowerCase().trim();
+    return posts.filter((post) => {
+      const cat = post.category ?? "feed";
+      if (cat !== "events") return false;
+      if (!canSeeCommunity(post.communityId)) return false;
+
+      if (!term) return true;
+      return (
+        post.title.toLowerCase().includes(term) ||
+        post.body.toLowerCase().includes(term) ||
+        (post.link ?? "").toLowerCase().includes(term) ||
+        post.author.toLowerCase().includes(term)
+      );
+    });
+  }, [posts, eventsSearch, communities, me]);
 
   const joinOrLeaveCommunity = async (id: number) => {
     try {
@@ -290,7 +313,6 @@ const Dash = () => {
     if (!newPostTitle.trim() || !newPostBody.trim()) return;
 
     const targetCommunityId = composeCommunityId ?? selectedCommunityId ?? (myCommunities[0]?.id ?? null);
-
     if (!targetCommunityId) {
       alert("Join a community first.");
       return;
@@ -301,6 +323,7 @@ const Dash = () => {
         community: targetCommunityId,
         title: newPostTitle.trim(),
         body: newPostBody.trim(),
+        category: "feed",
       });
 
       setNewPostTitle("");
@@ -312,6 +335,37 @@ const Dash = () => {
     } catch (e) {
       console.error(e);
       alert(`Could not create post. ${errText(e)}`);
+    }
+  };
+
+  const handleCreateEvent = async () => {
+    if (!eventTitle.trim() || !eventBody.trim()) return;
+
+    const targetCommunityId = eventCommunityId ?? selectedCommunityId ?? (myCommunities[0]?.id ?? null);
+    if (!targetCommunityId) {
+      alert("Join a community first.");
+      return;
+    }
+
+    try {
+      await api.post("/posts/", {
+        community: targetCommunityId,
+        title: eventTitle.trim(),
+        body: eventBody.trim(),
+        category: "events",
+        link: eventLink.trim(),
+      });
+
+      setEventTitle("");
+      setEventBody("");
+      setEventLink("");
+      setIsEventComposing(false);
+      setEventCommunityId(null);
+
+      await refreshPosts();
+    } catch (e) {
+      console.error(e);
+      alert(`Could not create event. ${errText(e)}`);
     }
   };
 
@@ -400,7 +454,10 @@ const Dash = () => {
               onChange={(e) => setReplyDraftByComment((prev) => ({ ...prev, [c.id]: e.target.value }))}
             />
             <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-              <button className="btn-primary" onClick={() => addComment(postId, replyDraftByComment[c.id] ?? "", c.id)}>
+              <button
+                className="btn-primary"
+                onClick={() => addComment(postId, replyDraftByComment[c.id] ?? "", c.id)}
+              >
                 Reply
               </button>
               <button
@@ -413,7 +470,9 @@ const Dash = () => {
           </div>
         )}
 
-        {c.children.length > 0 && <div style={{ marginTop: 6 }}>{renderCommentNodes(postId, c.children, depth + 1)}</div>}
+        {c.children.length > 0 && (
+          <div style={{ marginTop: 6 }}>{renderCommentNodes(postId, c.children, depth + 1)}</div>
+        )}
       </div>
     ));
 
@@ -424,83 +483,68 @@ const Dash = () => {
     return filtered.slice(-12);
   };
 
-const sendChat = async () => {
-  if (!applyingPost) return;
-  if (chatLoading) return;
+  const sendChat = async () => {
+    if (!applyingPost) return;
+    if (chatLoading) return;
 
-  const msg = clip(chatInput, 2000);
-  if (!msg) return;
+    const msg = clip(chatInput, 2000);
+    if (!msg) return;
 
-  if (Date.now() < chatCooldownUntil) {
-    setChatMessages((prev) => [
-      ...prev,
-      { role: "assistant", content: `Cooldown active — try again in ${cooldownRemaining}s.` },
-    ]);
-    return;
-  }
-
-  const next: ChatMsg[] = [...chatMessages, { role: "user", content: msg }];
-  setChatMessages(next);
-  setChatInput("");
-  setChatLoading(true);
-
-  try {
-    const res = await api.post<{
-      reply?: string;
-      result?: string;
-      degraded?: boolean;
-      retryAfter?: number;
-      retry_after?: number;
-    }>("/ai/chat/", { postId: applyingPost.id, messages: chatPayloadMessages(next) });
-
-    const degraded = !!res.data.degraded;
-    const retryAfter =
-      (typeof res.data.retryAfter === "number" ? res.data.retryAfter : undefined) ??
-      (typeof res.data.retry_after === "number" ? res.data.retry_after : undefined) ??
-      0;
-
-    const reply =
-      (String(res.data.reply ?? res.data.result ?? "")).trim() ||
-      (degraded ? "OpenAI rate limit hit — try again in a moment." : "(no reply)");
-
-    setChatMessages((prev) => [...prev, { role: "assistant", content: reply }]);
-
-    if (degraded) {
-      const ra = retryAfter > 0 ? retryAfter : 8;
-      setChatCooldownUntil(Date.now() + ra * 1000);
-    }
-  } catch (e) {
-    console.error(e);
-
-    if (axios.isAxiosError(e) && e.response?.status === 429) {
+    if (Date.now() < chatCooldownUntil) {
       setChatMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "OpenAI rate limit hit — try again in a moment." },
+        { role: "assistant", content: `Cooldown active — try again in ${cooldownRemaining}s.` },
       ]);
-      setChatCooldownUntil(Date.now() + 8 * 1000);
-    } else {
-      setChatMessages((prev) => [...prev, { role: "assistant", content: `Chat error: ${errText(e)}` }]);
+      return;
     }
-  } finally {
-    setChatLoading(false);
-  }
-};
 
+    const next: ChatMsg[] = [...chatMessages, { role: "user", content: msg }];
+    setChatMessages(next);
+    setChatInput("");
+    setChatLoading(true);
 
-  const runEvents = async () => {
-    if (eventsLoading) return;
-    setEventsLoading(true);
     try {
-      const res = await api.post<{ result: string; degraded?: boolean }>(
-        "/ai/events/",
-        { prompt: clip(eventsPrompt, 2000) }
-      );
-      setEventsResult(res.data.result ?? "");
+      const res = await api.post<{
+        reply?: string;
+        result?: string;
+        degraded?: boolean;
+        retryAfter?: number;
+        retry_after?: number;
+      }>("/ai/chat/", { postId: applyingPost.id, messages: chatPayloadMessages(next) });
+
+      const degraded = !!res.data.degraded;
+      const retryAfter =
+        (typeof res.data.retryAfter === "number" ? res.data.retryAfter : undefined) ??
+        (typeof res.data.retry_after === "number" ? res.data.retry_after : undefined) ??
+        0;
+
+      const reply =
+        String(res.data.reply ?? res.data.result ?? "").trim() ||
+        (degraded ? "OpenAI rate limit hit — try again in a moment." : "(no reply)");
+
+      setChatMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+
+      if (degraded) {
+        const ra = retryAfter > 0 ? retryAfter : 8;
+        setChatCooldownUntil(Date.now() + ra * 1000);
+      }
     } catch (e) {
       console.error(e);
-      setEventsResult(`Error: ${errText(e)}`);
+
+      if (axios.isAxiosError(e) && e.response?.status === 429) {
+        setChatMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: "OpenAI rate limit hit — try again in a moment." },
+        ]);
+        setChatCooldownUntil(Date.now() + 8 * 1000);
+      } else {
+        setChatMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: `Chat error: ${errText(e)}` },
+        ]);
+      }
     } finally {
-      setEventsLoading(false);
+      setChatLoading(false);
     }
   };
 
@@ -602,14 +646,23 @@ const sendChat = async () => {
 
       <main className="feed">
         <div className="feed-toggle" style={{ marginBottom: 10 }}>
-          <button className={`toggle-btn ${activeTab === "feed" ? "active" : ""}`} onClick={() => setActiveTab("feed")}>
+          <button
+            className={`toggle-btn ${activeTab === "feed" ? "active" : ""}`}
+            onClick={() => setActiveTab("feed")}
+          >
             Feed
           </button>
-          <button className={`toggle-btn ${activeTab === "events" ? "active" : ""}`} onClick={() => setActiveTab("events")}>
+          <button
+            className={`toggle-btn ${activeTab === "events" ? "active" : ""}`}
+            onClick={() => setActiveTab("events")}
+          >
             Local Events
           </button>
-          <button className={`toggle-btn ${activeTab === "partners" ? "active" : ""}`} onClick={() => setActiveTab("partners")}>
-            Circle Partners
+          <button
+            // className={`toggle-btn ${activeTab === "partners" ? "active" : ""}`}
+            onClick={() => setActiveTab("partners")}
+          >
+            Network Suggestions
           </button>
         </div>
 
@@ -815,27 +868,168 @@ const sendChat = async () => {
         )}
 
         {activeTab === "events" && (
-          <div style={{ padding: 10, border: "1px solid #ddd", borderRadius: 10 }}>
-            <h3 style={{ marginTop: 0 }}>Local Events</h3>
-            <textarea
-              placeholder='Tell it what you want (e.g., "free tech events in San Jose this weekend", "music near Stanford")'
-              value={eventsPrompt}
-              onChange={(e) => setEventsPrompt(e.target.value)}
-            />
-            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-              <button className="btn-primary" disabled={eventsLoading} onClick={runEvents}>
-                {eventsLoading ? "Generating..." : "Generate"}
-              </button>
+          <>
+            <div className="search-bar">
+              <input
+                type="text"
+                placeholder="Search events..."
+                value={eventsSearch}
+                onChange={(e) => setEventsSearch(e.target.value)}
+              />
             </div>
-            {eventsResult && (
-              <div style={{ marginTop: 10, whiteSpace: "pre-wrap" }}>{eventsResult}</div>
-            )}
-          </div>
+
+            <div className="composer-wrapper">
+              {!isEventComposing ? (
+                <button
+                  className="post-btn full-width"
+                  onClick={() => {
+                    if (myCommunities.length === 0) return alert("Join a community first.");
+                    setIsEventComposing(true);
+                  }}
+                >
+                  + New Event
+                </button>
+              ) : (
+                <div className="composer">
+                  <label>
+                    Posting to:
+                    <select
+                      value={eventCommunityId ?? selectedCommunityId ?? (myCommunities[0]?.id ?? "")}
+                      onChange={(e) => setEventCommunityId(Number(e.target.value))}
+                    >
+                      {myCommunities.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <input
+                    className="composer-title-input"
+                    type="text"
+                    placeholder="Event title..."
+                    value={eventTitle}
+                    onChange={(e) => setEventTitle(e.target.value)}
+                  />
+
+                  <textarea
+                    placeholder="Event details..."
+                    value={eventBody}
+                    onChange={(e) => setEventBody(e.target.value)}
+                  />
+
+                  <input
+                    type="text"
+                    placeholder="Link (Eventbrite/Luma/etc) optional..."
+                    value={eventLink}
+                    onChange={(e) => setEventLink(e.target.value)}
+                  />
+
+                  <div className="composer-actions">
+                    <button
+                      className="btn-secondary"
+                      onClick={() => {
+                        setIsEventComposing(false);
+                        setEventTitle("");
+                        setEventBody("");
+                        setEventLink("");
+                        setEventCommunityId(null);
+                      }}
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      className="btn-primary"
+                      disabled={!eventTitle.trim() || !eventBody.trim()}
+                      onClick={handleCreateEvent}
+                    >
+                      Post Event
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="feed-content">
+              {eventPosts.length === 0 ? (
+                <p className="empty-feed-msg">No events yet — post one!</p>
+              ) : (
+                eventPosts.map((post) => {
+                  const communityName = communities.find((c) => c.id === post.communityId)?.name ?? "Unknown";
+
+                  const isOpen = openDiscussion.has(post.id);
+                  const loadedComments = commentsByPost[post.id] ?? [];
+                  const tree = buildCommentTree(loadedComments);
+
+                  const count = typeof post.commentsCount === "number" ? post.commentsCount : loadedComments.length;
+
+                  return (
+                    <article key={post.id} className="post-card">
+                      <div className="post-meta">
+                        <span className="post-community">{communityName}</span>
+                        <span className="post-author">Posted by {post.author}</span>
+                        <span className="post-time">{safeFormatTime(post.createdAt)}</span>
+                      </div>
+
+                      <h3 className="post-title">{post.title}</h3>
+                      <p className="post-body">{post.body}</p>
+
+                      {post.link && (
+                        <div style={{ marginTop: 8 }}>
+                          <a href={post.link} target="_blank" rel="noreferrer">
+                            {post.link}
+                          </a>
+                        </div>
+                      )}
+
+                      <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10 }}>
+                        <button className="btn-secondary" onClick={() => toggleDiscussion(post.id)}>
+                          {isOpen ? "Hide" : "Show"} Discussion ({count})
+                        </button>
+                      </div>
+
+                      {isOpen && (
+                        <div style={{ marginTop: 12, borderTop: "1px solid #ddd", paddingTop: 12 }}>
+                          <h4 style={{ margin: "0 0 8px 0" }}>Discussion</h4>
+
+                          <textarea
+                            placeholder="Write a comment..."
+                            value={commentDraftByPost[post.id] ?? ""}
+                            onChange={(e) =>
+                              setCommentDraftByPost((prev) => ({ ...prev, [post.id]: e.target.value }))
+                            }
+                          />
+                          <div style={{ marginTop: 6 }}>
+                            <button
+                              className="btn-primary"
+                              onClick={() => addComment(post.id, commentDraftByPost[post.id] ?? "", null)}
+                            >
+                              Comment
+                            </button>
+                          </div>
+
+                          <div style={{ marginTop: 12 }}>
+                            {tree.length === 0 ? (
+                              <p style={{ opacity: 0.7 }}>No comments yet.</p>
+                            ) : (
+                              renderCommentNodes(post.id, tree)
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </div>
+          </>
         )}
 
         {activeTab === "partners" && (
           <div style={{ padding: 10, border: "1px solid #ddd", borderRadius: 10 }}>
-            <h3 style={{ marginTop: 0 }}>Circle Partners</h3>
+            <h3 style={{ marginTop: 0 }}>Find Network</h3>
             <textarea
               placeholder='Tell it what you want (e.g., "find study buddy for algorithms", "hackathon teammates for React + Django")'
               value={partnersPrompt}
@@ -846,9 +1040,7 @@ const sendChat = async () => {
                 {partnersLoading ? "Generating..." : "Generate"}
               </button>
             </div>
-            {partnersResult && (
-              <div style={{ marginTop: 10, whiteSpace: "pre-wrap" }}>{partnersResult}</div>
-            )}
+            {partnersResult && <div style={{ marginTop: 10, whiteSpace: "pre-wrap" }}>{partnersResult}</div>}
           </div>
         )}
 
