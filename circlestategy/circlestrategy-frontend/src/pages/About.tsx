@@ -58,7 +58,7 @@ const About = () => {
           <p>
             My name is Lauren Runion. I am currently a third year computer science student. I recently added a business minor to my major.
              My hobbies include Scuba diving, photography, Snowboarding and coding. I am not yet sure what I want to do, but I am interested 
-             in machine learning and AI as well as law and possibly law school. I am excited to be in this class and learn about web developement :)
+             in machine learning and AI as well as law and possibly law school :)
           </p>
         </div>
       </section>
