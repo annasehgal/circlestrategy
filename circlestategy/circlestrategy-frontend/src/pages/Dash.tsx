@@ -659,10 +659,10 @@ const Dash = () => {
             Local Events
           </button>
           <button
-            className={`toggle-btn ${activeTab === "partners" ? "active" : ""}`}
+            // className={`toggle-btn ${activeTab === "partners" ? "active" : ""}`}
             onClick={() => setActiveTab("partners")}
           >
-            Circle Partners
+            Network Suggestions
           </button>
         </div>
 
@@ -1029,7 +1029,7 @@ const Dash = () => {
 
         {activeTab === "partners" && (
           <div style={{ padding: 10, border: "1px solid #ddd", borderRadius: 10 }}>
-            <h3 style={{ marginTop: 0 }}>Circle Partners</h3>
+            <h3 style={{ marginTop: 0 }}>Find Network</h3>
             <textarea
               placeholder='Tell it what you want (e.g., "find study buddy for algorithms", "hackathon teammates for React + Django")'
               value={partnersPrompt}
