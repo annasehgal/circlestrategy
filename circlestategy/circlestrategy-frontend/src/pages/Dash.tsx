@@ -150,7 +150,7 @@ const Dash = () => {
   try {
     await api.delete(`/posts/${id}/`);
     await refreshPosts();
-  } catch (e) {
+  } catch {
     alert("Could not delete post.");
   }
 };
