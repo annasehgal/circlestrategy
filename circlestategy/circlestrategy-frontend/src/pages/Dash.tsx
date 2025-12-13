@@ -170,6 +170,8 @@ const Dash = () => {
     }
   };
 
+
+
   const fetchComments = async (postId: number) => {
     const res = await api.get<Comment[]>(`/comments/?postId=${postId}`);
     setCommentsByPost((prev) => ({ ...prev, [postId]: res.data }));
@@ -534,23 +536,26 @@ const sendChat = async () => {
           <p style={{ opacity: 0.7 }}>(Complete questionnaire for better matches)</p>
         ) : (
           <ul>
-            {recommended.slice(0, 6).map((c) => (
-              <li key={c.id}>
-                <span onClick={() => setSelectedCommunityId(c.id)}>
-                  {c.name}{" "}
-                  <small style={{ opacity: 0.7 }}>
-                    (score {typeof c.score === "number" ? c.score.toFixed(2) : "—"})
-                  </small>
-                </span>
-                <button
-                  className={c.joined ? "leave-btn" : "heart-btn"}
-                  onClick={() => joinOrLeaveCommunity(c.id)}
-                >
-                  {c.joined ? "❌" : "❤️"}
-                </button>
-              </li>
-            ))}
-          </ul>
+            {recommended
+              .filter((c) => !c.joined)
+              .slice(0, 6)
+              .map((c) => (
+                <li key={c.id}>
+                  <span onClick={() => setSelectedCommunityId(c.id)}>
+                    {c.name}{" "}
+                    <small style={{ opacity: 0.7 }}>
+                      (score {typeof c.score === "number" ? c.score.toFixed(2) : "—"})
+                    </small>
+                  </span>
+                  <button
+                    className={c.joined ? "leave-btn" : "heart-btn"}
+                    onClick={() => joinOrLeaveCommunity(c.id)}
+                  >
+                    {c.joined ? "❌" : "❤️"}
+                  </button>
+                </li>
+              ))}
+            </ul>
         )}
 
         <h4 className="sidebar-subheading">Discover Communities</h4>
