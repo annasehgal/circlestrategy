@@ -141,6 +141,20 @@ const Dash = () => {
     if (applyingPost) chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chatMessages, applyingPost]);
 
+  const canDeletePost = (post: Post) => {
+    if (!me) return false;
+    return me.is_staff || post.author === me.username;
+  };
+
+  const deletePost = async (id: number) => {
+  try {
+    await api.delete(`/posts/${id}/`);
+    await refreshPosts();
+  } catch (e) {
+    alert("Could not delete post.");
+  }
+};
+
   const refreshMe = async () => {
     const res = await api.get("/auth/user/");
     setMe({ username: res.data.username, is_staff: !!res.data.is_staff });
@@ -713,6 +727,15 @@ const sendChat = async () => {
                         <span className="post-community">{communityName}</span>
                         <span className="post-author">Posted by {post.author}</span>
                         <span className="post-time">{safeFormatTime(post.createdAt)}</span>
+
+                        {canDeletePost(post) && (
+                          <button
+                            className="delete-btn"
+                            onClick={() => deletePost(post.id)}
+                          >
+                            🗑 Delete
+                          </button>
+                        )}
                       </div>
 
                       <h3 className="post-title">{post.title}</h3>
