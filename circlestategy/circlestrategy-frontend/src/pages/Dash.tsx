@@ -37,7 +37,9 @@ type Comment = {
 type CommentNode = Comment & { children: CommentNode[] };
 
 type FeedFilter = "my" | "all";
-type Tab = "feed" | "events" | "partners";
+// type Tab = "feed" | "events" | "partners";
+type Tab = "feed" | "events" | "partners" | "places";
+type Citation = { title: string; url: string };
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
 const CHAT_GREETING = "Ask me anything about this post (or tell me your situation).";
@@ -133,6 +135,10 @@ const Dash = () => {
   const [eventBody, setEventBody] = useState("");
   const [eventLink, setEventLink] = useState("");
   const [eventCommunityId, setEventCommunityId] = useState<number | null>(null);
+  const [placesPrompt, setPlacesPrompt] = useState("");
+  const [placesResult, setPlacesResult] = useState("");
+  const [placesCitations, setPlacesCitations] = useState<Citation[]>([]);
+  const [placesLoading, setPlacesLoading] = useState(false);
 
   const cooldownRemaining = Math.max(0, Math.ceil((chatCooldownUntil - now) / 1000));
 
@@ -163,6 +169,27 @@ const Dash = () => {
   const refreshMe = async () => {
     const res = await api.get("/auth/user/");
     setMe({ username: res.data.username, is_staff: !!res.data.is_staff });
+  };
+  const runPlaces = async () => {
+  if (placesLoading) return;
+  setPlacesLoading(true);
+  try {
+    const res = await api.post<{
+      result: string;
+      citations?: Citation[];
+      degraded?: boolean;
+      retryAfter?: number;
+    }>("/ai/places/", { prompt: clip(placesPrompt, 2000) });
+
+    setPlacesResult(res.data.result ?? "");
+    setPlacesCitations(res.data.citations ?? []);
+  } catch (e) {
+    console.error(e);
+    setPlacesResult(`Error: ${errText(e)}`);
+    setPlacesCitations([]);
+  } finally {
+    setPlacesLoading(false);
+  }
   };
 
   const refreshCommunities = async () => {
@@ -664,6 +691,9 @@ const Dash = () => {
           >
             Network Suggestions
           </button>
+          <button className={`toggle-btn ${activeTab === "places" ? "active" : ""}`} onClick={() => setActiveTab("places")}>
+            Nearby Spots
+          </button>
         </div>
 
         {activeTab === "feed" && (
@@ -1043,6 +1073,52 @@ const Dash = () => {
             {partnersResult && <div style={{ marginTop: 10, whiteSpace: "pre-wrap" }}>{partnersResult}</div>}
           </div>
         )}
+        
+        {activeTab === "places" && (<div style={{ padding: 10, border: "1px solid #ddd", borderRadius: 10 }}>
+          <h3 style={{ marginTop: 0 }}>Nearby Spots</h3>
+          <textarea placeholder='Try: "coffee shop near CSU Chico" or "quiet study cafe near campus"'
+          value={placesPrompt}
+          onChange={(e) => setPlacesPrompt(e.target.value)} />
+        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+          <button className="btn-primary" disabled={placesLoading} onClick={runPlaces}>
+            {placesLoading ? "Searching..." : "Find places"}
+          </button>
+          <button
+            className="btn-secondary"
+            disabled={placesLoading && !placesResult}
+            onClick={() => {
+            setPlacesPrompt("");
+            setPlacesResult("");
+            setPlacesCitations([]);
+            }}
+          >
+          Clear
+          </button>
+        </div>
+
+    {placesResult && (
+      <div style={{ marginTop: 10, whiteSpace: "pre-wrap" }}>
+        {placesResult}
+      </div>
+    )}
+
+    {placesCitations.length > 0 && (
+      <div style={{ marginTop: 10 }}>
+        <strong>Links</strong>
+        <ul style={{ marginTop: 6 }}>
+          {placesCitations.map((c, i) => (
+            <li key={i}>
+              <a href={c.url} target="_blank" rel="noreferrer">
+                {c.title?.trim() ? c.title : c.url}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+)}
+
 
         {applyingPost && (
           <div className="apply-modal">
