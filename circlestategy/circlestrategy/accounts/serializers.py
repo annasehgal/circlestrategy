@@ -42,7 +42,6 @@ class RegisterSerializer(serializers.ModelSerializer):
 #             return False
 
 class UserSerializer(serializers.ModelSerializer):
-
     has_completed_questionnaire = serializers.SerializerMethodField()
     is_staff = serializers.BooleanField(read_only=True)
 
@@ -64,7 +63,6 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 class CommunitySerializer(serializers.ModelSerializer):
     joined = serializers.SerializerMethodField()
-
     class Meta:
         model = Community
         fields = ["id", "name", "description", "joined"]
@@ -82,9 +80,10 @@ class PostSerializer(serializers.ModelSerializer):
     createdAt = serializers.DateTimeField(source="created_at", read_only=True)
     commentsCount = serializers.SerializerMethodField()
     community = serializers.PrimaryKeyRelatedField(queryset=Community.objects.all(), write_only=True)
+    aiSummary = serializers.CharField(source="ai_summary", read_only=True, allow_blank=True, allow_null=True)
     class Meta:
         model = Post
-        fields = ["id", "community", "communityId", "author", "title", "body", "createdAt", "commentsCount"]
+        fields = ["id", "community", "communityId", "author", "title", "body", "createdAt", "commentsCount", "aiSummary",]
     def get_commentsCount(self, obj):
         return obj.comments.count()
 
@@ -109,3 +108,14 @@ class CommentSerializer(serializers.ModelSerializer):
         if parent and post and parent.post_id != post.id:
             raise serializers.ValidationError("Not sent reply to the post")
         return data
+    
+class ChatMessageSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=["user", "assistant"])
+    content = serializers.CharField(max_length=2000)
+
+class AIChatRequestSerializer(serializers.Serializer):
+    postId = serializers.IntegerField()
+    messages = ChatMessageSerializer(many=True, required=False, default=list)
+
+class AITextRequestSerializer(serializers.Serializer):
+    prompt = serializers.CharField(required=False, allow_blank=True, max_length=2000)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "../Dash.css";
 import api from "../api/axios";
 import axios from "axios";
@@ -20,6 +20,7 @@ type Post = {
   body: string;
   createdAt: string;
   commentsCount?: number;
+  aiSummary?: string | null;
 };
 
 type Comment = {
@@ -34,6 +35,10 @@ type Comment = {
 type CommentNode = Comment & { children: CommentNode[] };
 
 type FeedFilter = "my" | "all";
+type Tab = "feed" | "events" | "partners";
+type ChatMsg = { role: "user" | "assistant"; content: string };
+
+const CHAT_GREETING = "Ask me anything about this post (or tell me your situation).";
 
 const safeFormatTime = (s: string) => {
   const d = new Date(s);
@@ -67,21 +72,26 @@ const errText = (e: unknown) => {
   if (axios.isAxiosError(e)) {
     const status = e.response?.status;
     const data = e.response?.data;
-    const detail =
-      typeof data === "string" ? data : data ? JSON.stringify(data) : "";
+    const detail = typeof data === "string" ? data : data ? JSON.stringify(data) : "";
     return `${status ?? ""} ${detail}`.trim();
   }
   return String(e);
 };
 
+const clip = (s: string, n: number) => {
+  const t = (s || "").trim();
+  if (t.length <= n) return t;
+  return t.slice(0, n - 1).trimEnd() + "…";
+};
+
 const Dash = () => {
   const [me, setMe] = useState<Me | null>(null);
-
   const [communities, setCommunities] = useState<Community[]>([]);
   const [recommended, setRecommended] = useState<Community[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
-
   const [loading, setLoading] = useState(true);
+
+  const [activeTab, setActiveTab] = useState<Tab>("feed");
 
   const [selectedCommunityId, setSelectedCommunityId] = useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -94,15 +104,42 @@ const Dash = () => {
 
   const [communityNameInput, setCommunityNameInput] = useState("");
 
-  const [applyingPost, setApplyingPost] = useState<Post | null>(null);
-  const [applyText, setApplyText] = useState("");
-  const [applyResult, setApplyResult] = useState("");
+  const [summaryLoadingByPost, setSummaryLoadingByPost] = useState<Record<number, boolean>>({});
 
   const [openDiscussion, setOpenDiscussion] = useState<Set<number>>(new Set());
   const [commentsByPost, setCommentsByPost] = useState<Record<number, Comment[]>>({});
   const [commentDraftByPost, setCommentDraftByPost] = useState<Record<number, string>>({});
   const [replyDraftByComment, setReplyDraftByComment] = useState<Record<number, string>>({});
   const [replyingToComment, setReplyingToComment] = useState<Record<number, boolean>>({});
+
+  const [applyingPost, setApplyingPost] = useState<Post | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatCooldownUntil, setChatCooldownUntil] = useState<number>(0);
+
+  const [now, setNow] = useState(Date.now());
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  const [eventsPrompt, setEventsPrompt] = useState("");
+  const [eventsResult, setEventsResult] = useState("");
+  const [eventsLoading, setEventsLoading] = useState(false);
+
+  const [partnersPrompt, setPartnersPrompt] = useState("");
+  const [partnersResult, setPartnersResult] = useState("");
+  const [partnersLoading, setPartnersLoading] = useState(false);
+
+  const cooldownRemaining = Math.max(0, Math.ceil((chatCooldownUntil - now) / 1000));
+
+  useEffect(() => {
+    if (!applyingPost) return;
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [applyingPost]);
+
+  useEffect(() => {
+    if (applyingPost) chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages, applyingPost]);
 
   const refreshMe = async () => {
     const res = await api.get("/auth/user/");
@@ -138,9 +175,24 @@ const Dash = () => {
     setCommentsByPost((prev) => ({ ...prev, [postId]: res.data }));
   };
 
+  const summarizeOne = async (postId: number) => {
+    setSummaryLoadingByPost((p) => ({ ...p, [postId]: true }));
+    try {
+      const res = await api.post<{ id: number; summary: string; cached: boolean; degraded?: boolean }>(
+        "/ai/summarize/",
+        { postId }
+      );
+      setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, aiSummary: res.data.summary } : p)));
+    } catch (e) {
+      console.error(e);
+      alert(`Could not summarize. ${errText(e)}`);
+    } finally {
+      setSummaryLoadingByPost((p) => ({ ...p, [postId]: false }));
+    }
+  };
+
   useEffect(() => {
-    loadAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void loadAll();
   }, []);
 
   const recScore = useMemo(() => {
@@ -179,31 +231,24 @@ const Dash = () => {
         post.body.toLowerCase().includes(term) ||
         post.author.toLowerCase().includes(term);
 
-      const matchesSelected =
-        selectedCommunityId === null || post.communityId === selectedCommunityId;
+      const matchesSelected = selectedCommunityId === null || post.communityId === selectedCommunityId;
 
-      // Backend already enforces community-only visibility.
-      // Keep the toggle just for UI semantics:
       const matchesFeed = feedFilter === "all" ? true : true;
 
       return matchesSearch && matchesSelected && matchesFeed;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posts, selectedCommunityId, searchTerm, feedFilter, communities, me]);
 
   const joinOrLeaveCommunity = async (id: number) => {
     try {
       const res = await api.post<{ id: number; joined: boolean }>(`/communities/${id}/join/`);
 
-      // update local immediately
       if (typeof res.data?.joined === "boolean") {
         setCommunities((prev) => prev.map((c) => (c.id === id ? { ...c, joined: res.data.joined } : c)));
         setRecommended((prev) => prev.map((c) => (c.id === id ? { ...c, joined: res.data.joined } : c)));
-
         if (!res.data.joined && selectedCommunityId === id) setSelectedCommunityId(null);
       }
 
-      // refresh authoritative data
       await Promise.allSettled([refreshCommunities(), refreshRecommended(), refreshPosts()]);
     } catch (e) {
       console.error("join/leave error:", e);
@@ -228,8 +273,7 @@ const Dash = () => {
   const handleCreatePost = async () => {
     if (!newPostTitle.trim() || !newPostBody.trim()) return;
 
-    const targetCommunityId =
-      composeCommunityId ?? selectedCommunityId ?? (myCommunities[0]?.id ?? null);
+    const targetCommunityId = composeCommunityId ?? selectedCommunityId ?? (myCommunities[0]?.id ?? null);
 
     if (!targetCommunityId) {
       alert("Join a community first.");
@@ -343,18 +387,123 @@ const Dash = () => {
               <button className="btn-primary" onClick={() => addComment(postId, replyDraftByComment[c.id] ?? "", c.id)}>
                 Reply
               </button>
-              <button className="btn-secondary" onClick={() => setReplyingToComment((prev) => ({ ...prev, [c.id]: false }))}>
+              <button
+                className="btn-secondary"
+                onClick={() => setReplyingToComment((prev) => ({ ...prev, [c.id]: false }))}
+              >
                 Cancel
               </button>
             </div>
           </div>
         )}
 
-        {c.children.length > 0 && (
-          <div style={{ marginTop: 6 }}>{renderCommentNodes(postId, c.children, depth + 1)}</div>
-        )}
+        {c.children.length > 0 && <div style={{ marginTop: 6 }}>{renderCommentNodes(postId, c.children, depth + 1)}</div>}
       </div>
     ));
+
+  const chatPayloadMessages = (msgs: ChatMsg[]) => {
+    const filtered = msgs.filter(
+      (m, i) => !(i === 0 && m.role === "assistant" && m.content.trim() === CHAT_GREETING)
+    );
+    return filtered.slice(-12);
+  };
+
+const sendChat = async () => {
+  if (!applyingPost) return;
+  if (chatLoading) return;
+
+  const msg = clip(chatInput, 2000);
+  if (!msg) return;
+
+  if (Date.now() < chatCooldownUntil) {
+    setChatMessages((prev) => [
+      ...prev,
+      { role: "assistant", content: `Cooldown active — try again in ${cooldownRemaining}s.` },
+    ]);
+    return;
+  }
+
+  const next: ChatMsg[] = [...chatMessages, { role: "user", content: msg }];
+  setChatMessages(next);
+  setChatInput("");
+  setChatLoading(true);
+
+  try {
+    const res = await api.post<{
+      reply?: string;
+      result?: string;
+      degraded?: boolean;
+      retryAfter?: number;
+      retry_after?: number;
+    }>("/ai/chat/", { postId: applyingPost.id, messages: chatPayloadMessages(next) });
+
+    const degraded = !!res.data.degraded;
+    const retryAfter =
+      (typeof res.data.retryAfter === "number" ? res.data.retryAfter : undefined) ??
+      (typeof res.data.retry_after === "number" ? res.data.retry_after : undefined) ??
+      0;
+
+    const reply =
+      (String(res.data.reply ?? res.data.result ?? "")).trim() ||
+      (degraded ? "OpenAI rate limit hit — try again in a moment." : "(no reply)");
+
+    setChatMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+
+    if (degraded) {
+      const ra = retryAfter > 0 ? retryAfter : 8;
+      setChatCooldownUntil(Date.now() + ra * 1000);
+    }
+  } catch (e) {
+    console.error(e);
+
+    if (axios.isAxiosError(e) && e.response?.status === 429) {
+      setChatMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: "OpenAI rate limit hit — try again in a moment." },
+      ]);
+      setChatCooldownUntil(Date.now() + 8 * 1000);
+    } else {
+      setChatMessages((prev) => [...prev, { role: "assistant", content: `Chat error: ${errText(e)}` }]);
+    }
+  } finally {
+    setChatLoading(false);
+  }
+};
+
+
+  const runEvents = async () => {
+    if (eventsLoading) return;
+    setEventsLoading(true);
+    try {
+      const res = await api.post<{ result: string; degraded?: boolean }>(
+        "/ai/events/",
+        { prompt: clip(eventsPrompt, 2000) }
+      );
+      setEventsResult(res.data.result ?? "");
+    } catch (e) {
+      console.error(e);
+      setEventsResult(`Error: ${errText(e)}`);
+    } finally {
+      setEventsLoading(false);
+    }
+  };
+
+  const runPartners = async () => {
+    if (partnersLoading) return;
+    setPartnersLoading(true);
+    try {
+      const res = await api.post<{ result: string; degraded?: boolean }>(
+        "/ai/partners/",
+        { prompt: clip(partnersPrompt, 2000) }
+      );
+      setPartnersResult(res.data.result ?? "");
+    } catch (e) {
+      console.error(e);
+      setPartnersResult(`Error: ${errText(e)}`);
+    } finally {
+      setPartnersLoading(false);
+    }
+  };
 
   if (loading) return <div className="container mt-4">Loading dashboard...</div>;
 
@@ -363,7 +512,6 @@ const Dash = () => {
       <aside className="sidebar">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h3 style={{ margin: 0 }}>My Communities</h3>
-          {/* <button className="btn-secondary" onClick={loadAll}>Refresh</button> */}
         </div>
 
         <ul>
@@ -373,7 +521,9 @@ const Dash = () => {
             myCommunities.map((c) => (
               <li key={c.id} className={selectedCommunityId === c.id ? "active-community" : ""}>
                 <span onClick={() => setSelectedCommunityId(c.id)}>{c.name}</span>
-                <button className="leave-btn" onClick={() => joinOrLeaveCommunity(c.id)}>❌</button>
+                <button className="leave-btn" onClick={() => joinOrLeaveCommunity(c.id)}>
+                  ❌
+                </button>
               </li>
             ))
           )}
@@ -411,7 +561,9 @@ const Dash = () => {
                 {c.name}
                 {(recScore[c.id] ?? 0) > 0 && <small style={{ opacity: 0.7 }}> (top match)</small>}
               </span>
-              <button className="heart-btn" onClick={() => joinOrLeaveCommunity(c.id)}>❤️</button>
+              <button className="heart-btn" onClick={() => joinOrLeaveCommunity(c.id)}>
+                ❤️
+              </button>
             </li>
           ))}
         </ul>
@@ -430,215 +582,312 @@ const Dash = () => {
       </aside>
 
       <main className="feed">
-        <div className="search-bar">
-          <input
-            type="text"
-            placeholder="Search posts or communities..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        <div className="feed-toggle" style={{ marginBottom: 10 }}>
+          <button className={`toggle-btn ${activeTab === "feed" ? "active" : ""}`} onClick={() => setActiveTab("feed")}>
+            Feed
+          </button>
+          <button className={`toggle-btn ${activeTab === "events" ? "active" : ""}`} onClick={() => setActiveTab("events")}>
+            Local Events
+          </button>
+          <button className={`toggle-btn ${activeTab === "partners" ? "active" : ""}`} onClick={() => setActiveTab("partners")}>
+            Circle Partners
+          </button>
         </div>
 
-        <div className="composer-wrapper">
-          {!isComposing ? (
-            <button
-              className="post-btn full-width"
-              onClick={() => {
-                if (myCommunities.length === 0) return alert("Join a community first.");
-                setIsComposing(true);
-              }}
-            >
-              + New Post
-            </button>
-          ) : (
-            <div className="composer">
-              <label>
-                Posting to:
-                <select
-                  value={composeCommunityId ?? selectedCommunityId ?? (myCommunities[0]?.id ?? "")}
-                  onChange={(e) => setComposeCommunityId(Number(e.target.value))}
-                >
-                  {myCommunities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-              </label>
-
+        {activeTab === "feed" && (
+          <>
+            <div className="search-bar">
               <input
-                className="composer-title-input"
                 type="text"
-                placeholder="Add a short title..."
-                value={newPostTitle}
-                onChange={(e) => setNewPostTitle(e.target.value)}
+                placeholder="Search posts or communities..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
               />
+            </div>
 
-              <textarea
-                placeholder="Share your thoughts..."
-                value={newPostBody}
-                onChange={(e) => setNewPostBody(e.target.value)}
-              />
-
-              <div className="composer-actions">
+            <div className="composer-wrapper">
+              {!isComposing ? (
                 <button
-                  className="btn-secondary"
+                  className="post-btn full-width"
                   onClick={() => {
-                    setIsComposing(false);
-                    setNewPostTitle("");
-                    setNewPostBody("");
-                    setComposeCommunityId(null);
+                    if (myCommunities.length === 0) return alert("Join a community first.");
+                    setIsComposing(true);
                   }}
                 >
-                  Cancel
+                  + New Post
                 </button>
+              ) : (
+                <div className="composer">
+                  <label>
+                    Posting to:
+                    <select
+                      value={composeCommunityId ?? selectedCommunityId ?? (myCommunities[0]?.id ?? "")}
+                      onChange={(e) => setComposeCommunityId(Number(e.target.value))}
+                    >
+                      {myCommunities.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <button
-                  className="btn-primary"
-                  disabled={!newPostTitle.trim() || !newPostBody.trim()}
-                  onClick={handleCreatePost}
-                >
-                  Post
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+                  <input
+                    className="composer-title-input"
+                    type="text"
+                    placeholder="Add a short title..."
+                    value={newPostTitle}
+                    onChange={(e) => setNewPostTitle(e.target.value)}
+                  />
 
-        <div className="feed-toggle">
-          <button
-            className={`toggle-btn ${feedFilter === "my" ? "active" : ""}`}
-            onClick={() => setFeedFilter("my")}
-          >
-            {/* My communities */}
-            Community posts
-          </button>
-          <button
-            className={`toggle-btn ${feedFilter === "all" ? "active" : ""}`}
-            onClick={() => {
-              setFeedFilter("all");
-              setSelectedCommunityId(null);
-            }}
-          >
-            All posts
-          </button>
-        </div>
+                  <textarea
+                    placeholder="Share your thoughts..."
+                    value={newPostBody}
+                    onChange={(e) => setNewPostBody(e.target.value)}
+                  />
 
-        <div className="feed-content">
-          {filteredPosts.length === 0 ? (
-            <p className="empty-feed-msg">No posts yet — create one!</p>
-          ) : (
-            filteredPosts.map((post) => {
-              const communityName =
-                communities.find((c) => c.id === post.communityId)?.name ?? "Unknown";
-
-              const isOpen = openDiscussion.has(post.id);
-              const loadedComments = commentsByPost[post.id] ?? [];
-              const tree = buildCommentTree(loadedComments);
-
-              const count =
-                typeof post.commentsCount === "number"
-                  ? post.commentsCount
-                  : loadedComments.length;
-
-              return (
-                <article key={post.id} className="post-card">
-                  <div className="post-meta">
-                    <span className="post-community">{communityName}</span>
-                    <span className="post-author">Posted by {post.author}</span>
-                    <span className="post-time">{safeFormatTime(post.createdAt)}</span>
-                  </div>
-
-                  <h3 className="post-title">{post.title}</h3>
-                  <p className="post-body">{post.body}</p>
-
-                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                    <button className="btn-secondary" onClick={() => toggleDiscussion(post.id)}>
-                      {isOpen ? "Hide" : "Show"} Discussion ({count})
+                  <div className="composer-actions">
+                    <button
+                      className="btn-secondary"
+                      onClick={() => {
+                        setIsComposing(false);
+                        setNewPostTitle("");
+                        setNewPostBody("");
+                        setComposeCommunityId(null);
+                      }}
+                    >
+                      Cancel
                     </button>
 
                     <button
-                      className="apply-btn"
-                      onClick={() => {
-                        setApplyingPost(post);
-                        setApplyText("");
-                        setApplyResult("");
-                      }}
+                      className="btn-primary"
+                      disabled={!newPostTitle.trim() || !newPostBody.trim()}
+                      onClick={handleCreatePost}
                     >
-                      Apply Me
+                      Post
                     </button>
                   </div>
+                </div>
+              )}
+            </div>
 
-                  {isOpen && (
-                    <div style={{ marginTop: 12, borderTop: "1px solid #ddd", paddingTop: 12 }}>
-                      <h4 style={{ margin: "0 0 8px 0" }}>Discussion</h4>
+            <div className="feed-toggle">
+              <button
+                className={`toggle-btn ${feedFilter === "my" ? "active" : ""}`}
+                onClick={() => setFeedFilter("my")}
+              >
+                Community posts
+              </button>
+              <button
+                className={`toggle-btn ${feedFilter === "all" ? "active" : ""}`}
+                onClick={() => {
+                  setFeedFilter("all");
+                  setSelectedCommunityId(null);
+                }}
+              >
+                All posts
+              </button>
+            </div>
 
-                      <textarea
-                        placeholder="Write a comment..."
-                        value={commentDraftByPost[post.id] ?? ""}
-                        onChange={(e) =>
-                          setCommentDraftByPost((prev) => ({ ...prev, [post.id]: e.target.value }))
-                        }
-                      />
-                      <div style={{ marginTop: 6 }}>
-                        <button className="btn-primary" onClick={() => addComment(post.id, commentDraftByPost[post.id] ?? "", null)}>
-                          Comment
+            <div className="feed-content">
+              {filteredPosts.length === 0 ? (
+                <p className="empty-feed-msg">No posts yet — create one!</p>
+              ) : (
+                filteredPosts.map((post) => {
+                  const communityName = communities.find((c) => c.id === post.communityId)?.name ?? "Unknown";
+
+                  const isOpen = openDiscussion.has(post.id);
+                  const loadedComments = commentsByPost[post.id] ?? [];
+                  const tree = buildCommentTree(loadedComments);
+
+                  const count = typeof post.commentsCount === "number" ? post.commentsCount : loadedComments.length;
+
+                  return (
+                    <article key={post.id} className="post-card">
+                      <div className="post-meta">
+                        <span className="post-community">{communityName}</span>
+                        <span className="post-author">Posted by {post.author}</span>
+                        <span className="post-time">{safeFormatTime(post.createdAt)}</span>
+                      </div>
+
+                      <h3 className="post-title">{post.title}</h3>
+                      <p className="post-body">{post.body}</p>
+
+                      <div style={{ marginTop: 10 }}>
+                        {post.aiSummary ? (
+                          <div style={{ padding: 10, border: "1px solid #ddd", borderRadius: 8 }}>
+                            <strong>AI Summary</strong>
+                            <div style={{ marginTop: 6, whiteSpace: "pre-wrap" }}>{post.aiSummary}</div>
+                          </div>
+                        ) : (
+                          <button
+                            className="btn-secondary"
+                            disabled={!!summaryLoadingByPost[post.id]}
+                            onClick={() => summarizeOne(post.id)}
+                          >
+                            {summaryLoadingByPost[post.id] ? "Summarizing..." : "AI Summary"}
+                          </button>
+                        )}
+                      </div>
+
+                      <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10 }}>
+                        <button className="btn-secondary" onClick={() => toggleDiscussion(post.id)}>
+                          {isOpen ? "Hide" : "Show"} Discussion ({count})
+                        </button>
+
+                        <button
+                          className="apply-btn"
+                          onClick={() => {
+                            setApplyingPost(post);
+                            setChatMessages([{ role: "assistant", content: CHAT_GREETING }]);
+                            setChatInput("");
+                            setChatLoading(false);
+                            setChatCooldownUntil(0);
+                          }}
+                        >
+                          Apply Me
                         </button>
                       </div>
 
-                      <div style={{ marginTop: 12 }}>
-                        {tree.length === 0 ? (
-                          <p style={{ opacity: 0.7 }}>No comments yet.</p>
-                        ) : (
-                          renderCommentNodes(post.id, tree)
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </article>
-              );
-            })
-          )}
-        </div>
+                      {isOpen && (
+                        <div style={{ marginTop: 12, borderTop: "1px solid #ddd", paddingTop: 12 }}>
+                          <h4 style={{ margin: "0 0 8px 0" }}>Discussion</h4>
+
+                          <textarea
+                            placeholder="Write a comment..."
+                            value={commentDraftByPost[post.id] ?? ""}
+                            onChange={(e) =>
+                              setCommentDraftByPost((prev) => ({ ...prev, [post.id]: e.target.value }))
+                            }
+                          />
+                          <div style={{ marginTop: 6 }}>
+                            <button
+                              className="btn-primary"
+                              onClick={() => addComment(post.id, commentDraftByPost[post.id] ?? "", null)}
+                            >
+                              Comment
+                            </button>
+                          </div>
+
+                          <div style={{ marginTop: 12 }}>
+                            {tree.length === 0 ? (
+                              <p style={{ opacity: 0.7 }}>No comments yet.</p>
+                            ) : (
+                              renderCommentNodes(post.id, tree)
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </div>
+          </>
+        )}
+
+        {activeTab === "events" && (
+          <div style={{ padding: 10, border: "1px solid #ddd", borderRadius: 10 }}>
+            <h3 style={{ marginTop: 0 }}>Local Events</h3>
+            <textarea
+              placeholder='Tell it what you want (e.g., "free tech events in San Jose this weekend", "music near Stanford")'
+              value={eventsPrompt}
+              onChange={(e) => setEventsPrompt(e.target.value)}
+            />
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <button className="btn-primary" disabled={eventsLoading} onClick={runEvents}>
+                {eventsLoading ? "Generating..." : "Generate"}
+              </button>
+            </div>
+            {eventsResult && (
+              <div style={{ marginTop: 10, whiteSpace: "pre-wrap" }}>{eventsResult}</div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "partners" && (
+          <div style={{ padding: 10, border: "1px solid #ddd", borderRadius: 10 }}>
+            <h3 style={{ marginTop: 0 }}>Circle Partners</h3>
+            <textarea
+              placeholder='Tell it what you want (e.g., "find study buddy for algorithms", "hackathon teammates for React + Django")'
+              value={partnersPrompt}
+              onChange={(e) => setPartnersPrompt(e.target.value)}
+            />
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <button className="btn-primary" disabled={partnersLoading} onClick={runPartners}>
+                {partnersLoading ? "Generating..." : "Generate"}
+              </button>
+            </div>
+            {partnersResult && (
+              <div style={{ marginTop: 10, whiteSpace: "pre-wrap" }}>{partnersResult}</div>
+            )}
+          </div>
+        )}
 
         {applyingPost && (
           <div className="apply-modal">
             <div className="apply-modal-content">
-              <h3>Apply: {applyingPost.title}</h3>
+              <h3>Apply (Chat): {applyingPost.title}</h3>
               <p className="apply-post-body">{applyingPost.body}</p>
 
-              <textarea
-                placeholder="Describe your situation..."
-                value={applyText}
-                onChange={(e) => setApplyText(e.target.value)}
-              />
-
-              <button
-                className="btn-primary"
-                onClick={() => {
-                  setApplyResult(
-                    `Based on "${applyingPost.title}", here's how it applies to your situation:\n\n${applyText}`
-                  );
+              <div
+                style={{
+                  border: "1px solid #ddd",
+                  borderRadius: 8,
+                  padding: 10,
+                  maxHeight: 260,
+                  overflow: "auto",
+                  marginBottom: 10,
                 }}
               >
-                Generate
-              </button>
+                {chatMessages.map((m, idx) => (
+                  <div key={idx} style={{ marginBottom: 10, whiteSpace: "pre-wrap" }}>
+                    <strong>{m.role === "user" ? "You" : "AI"}:</strong> {m.content}
+                  </div>
+                ))}
+                <div ref={chatEndRef} />
+              </div>
 
-              {applyResult && (
-                <div className="apply-result">
-                  <h4>Your Personalized Version</h4>
-                  <p>{applyResult}</p>
+              {cooldownRemaining > 0 && (
+                <div style={{ fontSize: 12, opacity: 0.75, marginBottom: 6 }}>
+                  Cooldown: {cooldownRemaining}s
                 </div>
               )}
 
-              <button
-                className="btn-secondary"
-                onClick={() => {
-                  setApplyingPost(null);
-                  setApplyText("");
-                  setApplyResult("");
+              <textarea
+                placeholder="Type your message... (Enter = send, Shift+Enter = newline)"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void sendChat();
+                  }
                 }}
-              >
-                Close
-              </button>
+              />
+
+              <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                <button
+                  className="btn-primary"
+                  disabled={chatLoading || !chatInput.trim() || cooldownRemaining > 0}
+                  onClick={sendChat}
+                >
+                  {chatLoading ? "Sending..." : cooldownRemaining > 0 ? "Cooldown..." : "Send"}
+                </button>
+
+                <button
+                  className="btn-secondary"
+                  onClick={() => {
+                    setApplyingPost(null);
+                    setChatMessages([]);
+                    setChatInput("");
+                    setChatLoading(false);
+                    setChatCooldownUntil(0);
+                  }}
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         )}
