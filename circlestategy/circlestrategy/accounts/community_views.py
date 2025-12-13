@@ -41,10 +41,7 @@ class JoinCommunityView(APIView):
             community.members.add(user)
             joined = True
 
-        return Response({
-            "id": community.id,
-            "joined": joined
-        })
+        return Response({"id": community.id, "joined": joined})
 
 
 class PostListCreateView(generics.ListCreateAPIView):
@@ -62,9 +59,12 @@ class PostListCreateView(generics.ListCreateAPIView):
             return qs.none()
         if not user.is_staff:
             qs = qs.filter(community__members=user)
-        community_id = self.request.query_params.get("communityId") or self.request.query_params.get("community")
-        if community_id:
-            qs = qs.filter(community_id=community_id)
+        # community_id = self.request.query_params.get("communityId") or self.request.query_params.get("community")
+        # if community_id:
+        #     qs = qs.filter(community_id=community_id)
+        category = self.request.query_params.get("category")
+        if category in ("feed", "events", "partners"):
+            qs = qs.filter(category=category)
         return qs.order_by("-created_at")
 
     def perform_create(self, serializer):
@@ -73,13 +73,12 @@ class PostListCreateView(generics.ListCreateAPIView):
         # serializer.save(author=self.request.user, community=community)
         serializer.save(author=self.request.user)
 
-class PostDetailDestroyView(generics.DestroyAPIView):
-    queryset = Post.objects.all()
-    serializer_class = PostSerializer
-    permission_classes = [permissions.IsAuthenticated]
+# class PostDetailDestroyView(generics.DestroyAPIView):
+#     queryset = Post.objects.all()
+#     serializer_class = PostSerializer
+#     permission_classes = [permissions.IsAuthenticated]
 
-    def perform_destroy(self, instance):
-        # Only the author or staff can delete
-        if instance.author != self.request.user and not self.request.user.is_staff:
-            raise PermissionDenied("You can only delete your own posts.")
-        super().perform_destroy(instance)
+#     def perform_destroy(self, instance):
+#         if instance.author != self.request.user and not self.request.user.is_staff:
+#             raise PermissionDenied("You can only delete your own posts.")
+#         super().perform_destroy(instance)
