@@ -20,14 +20,12 @@ from django.urls import path, include
 from django.shortcuts import redirect
 from accounts.views import ServerInfoView
 # from accounts.views import landing_page 
-def root_redirect(request):
-    return redirect("/admin/")
+from django.http import HttpResponse
+
 
 urlpatterns = [
-    path("", root_redirect),
+    # path("", lambda request: HttpResponse("Backend is running")),
     path("admin/", admin.site.urls),
-    # path("", include("accounts.urls")),
-    # path('', landing_page, name='landing'),
     path("server_info/", ServerInfoView.as_view(), name="server_info"),
     path("api/", include("accounts.urls")), 
 ]

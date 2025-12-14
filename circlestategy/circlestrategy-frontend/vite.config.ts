@@ -11,6 +11,13 @@ export default defineConfig({
       // Anything starting with /api will be proxied to Django
       "/api": {
         target: "http://127.0.0.1:8000",
+        // target: "http://cs-backend:8000",
+        changeOrigin: true,
+        secure: false,
+      },
+      "/server_info": {
+        // target: "http://cs-backend:8000",
+        target: "http://127.0.0.1:8000",
         changeOrigin: true,
         secure: false,
       },
