@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
-
-# always safe on boot
+export DJANGO_SETTINGS_MODULE=circlestrategy.settings_gcp
+echo "DJANGO_SETTINGS_MODULE=$DJANGO_SETTINGS_MODULE"
 python manage.py collectstatic --noinput
 python manage.py migrate --noinput
 

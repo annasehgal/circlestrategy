@@ -154,9 +154,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # https://github.com/jazzband/djangorestframework-simplejwt
 # https://medium.com/django-unleashed/securing-django-rest-apis-with-jwt-authentication-using-simple-jwt-a-step-by-step-guide-28efa84666fe
 REST_FRAMEWORK = {
-    "DEFAULT_PERMISSION_CLASSES": (
-        "rest_framework.permissions.AllowAny",
-    ),
+    # "DEFAULT_PERMISSION_CLASSES": (
+    #     "rest_framework.permissions.AllowAny",
+    # ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
@@ -232,6 +232,7 @@ DATABASES = {
     "HOST": os.getenv("DB_HOST"),
     "PORT": os.getenv("DB_PORT", "5432"),
     "CONN_MAX_AGE": 0,
+    "OPTIONS": {"sslmode": os.getenv("PGSSLMODE", "require")},
   }
 }
 

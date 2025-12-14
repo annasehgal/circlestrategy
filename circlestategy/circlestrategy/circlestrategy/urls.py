@@ -26,6 +26,6 @@ from django.http import HttpResponse
 urlpatterns = [
     # path("", lambda request: HttpResponse("Backend is running")),
     path("admin/", admin.site.urls),
-    # path("server_info/", ServerInfoView.as_view(), name="server_info"),
+    path("server_info/", ServerInfoView.as_view(), name="server_info"),
     path("api/", include("accounts.urls")), 
 ]
