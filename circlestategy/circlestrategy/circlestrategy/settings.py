@@ -46,6 +46,9 @@ CSRF_TRUSTED_ORIGINS: list[str] = [
     # f"https://{os.getenv('CODESPACE_NAME')}-8000.app.github.dev",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "https://localhost:8001",
 ]
 
 if CODESPACE_NAME:
@@ -153,6 +156,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # https://medium.com/django-unleashed/securing-django-rest-apis-with-jwt-authentication-using-simple-jwt-a-step-by-step-guide-28efa84666fe
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.AllowAny",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -198,12 +204,18 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
-STATIC_URL = "static/"
-# STATICFILES_DIRS = [BASE_DIR / "static", BASE_DIR.parent / "circlestategy-frontend" / "build" / "static"]
+# STATIC_URL = "static/"
+# # STATICFILES_DIRS = [BASE_DIR / "static", BASE_DIR.parent / "circlestategy-frontend" / "build" / "static"]
+# STATICFILES_DIRS = [
+#     BASE_DIR / "static",
+#     # frontend build npm run build output
+#     BASE_DIR.parent / "circlestrategy-frontend" / "build" / "static",
+# ]
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
 STATICFILES_DIRS = [
     BASE_DIR / "static",
-    # frontend build npm run build output
-    BASE_DIR.parent / "circlestrategy-frontend" / "build" / "static",
 ]
 
 # Default primary key field type
@@ -211,3 +223,5 @@ STATICFILES_DIRS = [
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
