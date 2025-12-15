@@ -30,7 +30,6 @@ SECRET_KEY = os.getenv("SECRET_KEY") or get_random_secret_key()
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "True").lower() in ("true", "1", "t")
 
-# ALLOWED_HOSTS = ['*']
 ALLOWED_HOSTS: list[str] = ["*"]
 
 
@@ -42,13 +41,19 @@ if CODESPACE_NAME:
 CSRF_TRUSTED_ORIGINS: list[str] = [
     'https://localhost:8000',
     'https://localhost:80',
-    # f"https://{os.getenv('CODESPACE_NAME')}-8000.githubpreview.dev",
-    # f"https://{os.getenv('CODESPACE_NAME')}-8000.app.github.dev",
+    f"https://{os.getenv('CODESPACE_NAME')}-8000.githubpreview.dev",
+    f"https://{os.getenv('CODESPACE_NAME')}-8000.app.github.dev",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
+    "https://localhost:8001", 
+    "http://circlestrategy.net",
+    "http://www.circlestrategy.net",       
+    "https://circlestrategy.net",
+    "https://www.circlestrategy.net",
 ]
+
 
 if CODESPACE_NAME:
     backend_host = f"{CODESPACE_NAME}-8000.app.github.dev"
@@ -232,7 +237,6 @@ DATABASES = {
     "HOST": os.getenv("DB_HOST"),
     "PORT": os.getenv("DB_PORT", "5432"),
     "CONN_MAX_AGE": 0,
-    "OPTIONS": {"sslmode": os.getenv("PGSSLMODE", "require")},
   }
 }
 
