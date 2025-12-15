@@ -6,12 +6,12 @@ website deployed: https://circlestrategy.net/
 - We used React/TypeScript, CSS, HTML, Bootstrap for nav, and DjangoREST for backend.
 - npm run build for the frontend instead of using as per approval.
 - OpenAI key used for post summaries and finding locations -> see disclaimer for integration in py files because they caused issues for a long time.
-- Server info requirement is met though there was a bit of a confusion if that should be shown if user should be able to see it(we show it  on /server_info/).
-- Deployment done on GCP and Docker (build, run on port 8080, and push), Artifact registry for docker push stuff, SQL Cloud Postgres, Instance template, managed instance templates, load balancer, SSL, DNS, and reload for healthy instances. Note: there are 2-3 managed instance for 2+ thing.
-- nginx and gunicorn used kind of
-- note: we use a higher verion of request since there were some issues which is new
+- Server info requirement is met, though there was a bit of confusion if that should be shown, if user should be able to see it(we show it  on /server_info/).
+- Deployment done on GCP and Docker (build, run on port 8080, and push), Artifact registry for Docker push stuff, SQL Cloud Postgres, Instance template, managed instance templates, load balancer, SSL, DNS, and reload for healthy instances. Note: there are 2-3 managed instances for 2+ VM.
+- nginx and gunicorn are used kind of
+- note: we use a higher version of request since there were some issues that are new
 - not very safe because of .env, but it was a trick we had to follow of adding .env (we were having this issue for a while due to rate limit and other issues).
-- Also for location sharing, we made up a hack where users can see others' coordinates and timestamps with the idea of creating a simulation/hack of location sharing which all users can view to check in on thier "network"
+- Also for location sharing, we made up a hack where users can see others' coordinates and timestamps with the idea of creating a simulation/hack of location sharing which all users can view to check in on their "network."
 - and it works :)
   
 # our google cloud proj id
