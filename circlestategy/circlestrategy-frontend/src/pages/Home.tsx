@@ -1,9 +1,9 @@
-import React from "react";
+import React from "react"; // https://reactnative.dev/docs/intro-react
 import "../Home.css";
 import type { Page } from "../App";
 
 // type Pages = "home" | "about" | "join" | "login" | "questionnaire" | "dash";
-
+// https://stackoverflow.com/questions/43230765/typescript-react-access-component-property-types
 type HomeProps = {
   setCurrentPage: (page: Page) => void;
   // user login check
@@ -34,3 +34,4 @@ const Home: React.FC<HomeProps> = ({ setCurrentPage , loggedIn}) => {
 };
 
 export default Home;
+// thsi exports for rendeting to App.tsx

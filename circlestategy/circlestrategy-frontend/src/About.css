@@ -1,5 +1,3 @@
-/* ---------- ABOUT PAGE STYLING ---------- */
-
 /* Intro section */
 .about-intro {
   max-width: 800px;          /* narrower column for readability */
@@ -88,4 +86,3 @@
     font-size: 2rem;
   }
 }
-

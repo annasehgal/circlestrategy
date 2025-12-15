@@ -9,7 +9,7 @@ import Dash from "./pages/Dash";
 import api from "./api/axios";
 import Profile from "./pages/Profiles";
 import CheckInMap from "./pages/Checkin";
-
+//  type of pages we have
 export type Page =
   | "home"
   | "about"
@@ -33,7 +33,7 @@ const App: React.FC = () => {
     if (!token) return;
 
     api
-      .get("/auth/user/")
+      .get("/auth/user/") // navigaition to profile
       .then((res) => {
         setIsLoggedIn(true);
         setIsAdmin(!!res.data.is_staff);
@@ -47,7 +47,7 @@ const App: React.FC = () => {
         setIsAdmin(false);
       });
   }, []);
-
+// login when it happens
   const handleLoginSuccess = () => {
     setIsLoggedIn(true);
     api
@@ -55,7 +55,7 @@ const App: React.FC = () => {
       .then((res) => {
         setIsAdmin(!!res.data.is_staff);
         const completed = !!res.data.has_completed_questionnaire;
-        setCurrentPage(completed ? "dash" : "questionnaire");
+        setCurrentPage(completed ? "dash" : "questionnaire"); // it gives questionanire once user completes login but our idea was basically to not repeat it if user already signed up/joined once already and is in db
       })
       .catch(() => {
         setCurrentPage("dash");
@@ -77,7 +77,9 @@ const App: React.FC = () => {
   const handleQuestionnaireComplete = () => {
     setCurrentPage("dash");
   };
-
+//  rendering
+// https://dev.to/rinkaku_ebe4e8e9933e0c269/steps-to-add-pagination-to-your-react-typescript-project-jm4
+// 
   const renderPage = () => {
     switch (currentPage) {
       case "home":

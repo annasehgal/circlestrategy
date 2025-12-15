@@ -3,7 +3,7 @@ import axios from "axios";
 import api from "../../api/axios";
 import "../../Register.css";
 
-
+// reference: https://axios-http.com/docs/intro
 type Props = {
   onRegistered: () => void;
 };
@@ -104,3 +104,4 @@ const Register: React.FC<Props> = ({ onRegistered }) => {
 };
 
 export default Register;
+// export the forntend page and backend works with it

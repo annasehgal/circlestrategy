@@ -1,17 +1,17 @@
 import React, { useState } from "react";
-import api from "../../api/axios";
+import api from "../../api/axios"; // backendn apicall for working logic
 import "../../Login.css";
 
 type Props = {
   onSuccess: () => void;
 };
 
-const Login: React.FC<Props> = ({ onSuccess }) => {
+const Login: React.FC<Props> = ({ onSuccess }) => { // https://stackoverflow.com/questions/46649162/how-do-i-know-whether-to-use-oncomplete-or-onsuccess
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => { // async login function
     e.preventDefault();
     setLoading(true);
     try {

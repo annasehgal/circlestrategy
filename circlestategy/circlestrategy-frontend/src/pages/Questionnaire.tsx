@@ -1,7 +1,9 @@
 import { useState } from "react";
 import "../Questionnaire.css";
 import api from "../api/axios";
-
+// html page turned into react typescript component
+// reference: lauren's html version of questionnaire in previous versions
+// https://stackoverflow.com/questions/43230765/typescript-react-access-component-property-types
 type Props = { onComplete: () => void };
 
 type FormData = {

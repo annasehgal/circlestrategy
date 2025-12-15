@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-
+// refecnece : https://axios-http.com/docs/intro
 interface Position {
   latitude: number;
   longitude: number;
@@ -17,16 +17,15 @@ interface CheckIn {
 const CheckInMap: React.FC = () => {
   const [position, setPosition] = useState<Position | null>(null);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
-
   const API_URL = "/api/checkins/";
-
   const fetchCheckIns = async () => {
     const res = await axios.get<CheckIn[]>(API_URL, {
       headers: { Authorization: `Bearer ${localStorage.getItem("access")}` },
     });
     setCheckIns(res.data);
   };
-
+// refenrence: https://developers.google.com/maps/documentation/geolocation/overview
+// reference: https://developer.mozilla.org/en-US/docs/Web/API/Geolocation_API
   const checkIn = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(async (pos) => {
