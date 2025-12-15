@@ -1,3 +1,6 @@
+// refernce: https://stackoverflow.com/questions/43230765/typescript-react-access-component-property-types
+// we had a bit trouble here due to openai so we had to use a bit help to refactor our code to make it working with help of online ai tool but 
+// the logic is by ourselved
 import { useEffect, useMemo, useRef, useState } from "react";
 import "../Dash.css";
 import api from "../api/axios";
@@ -35,20 +38,16 @@ type Comment = {
 };
 
 type CommentNode = Comment & { children: CommentNode[] };
-
 type FeedFilter = "my" | "all";
 // type Tab = "feed" | "events" | "partners";
 type Tab = "feed" | "events" | "partners" | "places";
 type Citation = { title: string; url: string };
 type ChatMsg = { role: "user" | "assistant"; content: string };
-
 const CHAT_GREETING = "Ask me anything about this post (or tell me your situation).";
-
 const safeFormatTime = (s: string) => {
   const d = new Date(s);
   return isNaN(d.getTime()) ? s : d.toLocaleString();
 };
-
 const buildCommentTree = (comments: Comment[]): CommentNode[] => {
   const map = new Map<number, CommentNode>();
   const roots: CommentNode[] = [];
@@ -58,7 +57,6 @@ const buildCommentTree = (comments: Comment[]): CommentNode[] => {
   );
 
   sorted.forEach((c) => map.set(c.id, { ...c, children: [] }));
-
   map.forEach((node) => {
     if (node.parent) {
       const p = map.get(node.parent);
@@ -115,20 +113,16 @@ const Dash = () => {
   const [commentDraftByPost, setCommentDraftByPost] = useState<Record<number, string>>({});
   const [replyDraftByComment, setReplyDraftByComment] = useState<Record<number, string>>({});
   const [replyingToComment, setReplyingToComment] = useState<Record<number, boolean>>({});
-
   const [applyingPost, setApplyingPost] = useState<Post | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const [chatCooldownUntil, setChatCooldownUntil] = useState<number>(0);
-
   const [now, setNow] = useState(Date.now());
   const chatEndRef = useRef<HTMLDivElement | null>(null);
-
   const [partnersPrompt, setPartnersPrompt] = useState("");
   const [partnersResult, setPartnersResult] = useState("");
   const [partnersLoading, setPartnersLoading] = useState(false);
-
   const [eventsSearch, setEventsSearch] = useState("");
   const [isEventComposing, setIsEventComposing] = useState(false);
   const [eventTitle, setEventTitle] = useState("");
