@@ -42,13 +42,17 @@ if CODESPACE_NAME:
 CSRF_TRUSTED_ORIGINS: list[str] = [
     'https://localhost:8000',
     'https://localhost:80',
-    # f"https://{os.getenv('CODESPACE_NAME')}-8000.githubpreview.dev",
-    # f"https://{os.getenv('CODESPACE_NAME')}-8000.app.github.dev",
+    f"https://{os.getenv('CODESPACE_NAME')}-8000.githubpreview.dev",
+    f"https://{os.getenv('CODESPACE_NAME')}-8000.app.github.dev",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
-    "https://localhost:8001",
+    "https://localhost:8001", 
+    "http://circlestrategy.net",
+    "http://www.circlestrategy.net",       
+    "https://circlestrategy.net",
+    "https://www.circlestrategy.net",
 ]
 
 if CODESPACE_NAME:
