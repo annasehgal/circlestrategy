@@ -2,13 +2,14 @@ import axios, {
   type AxiosError,
   type AxiosRequestConfig,
 } from "axios";
-
+// reference: https://medium.com/@umarsunny2011/integrate-reactjs-and-django-using-django-rest-framework-and-axios-166223e0860b
+// using relative path /api so it works both locally and in deployment
 const api = axios.create({
-  baseURL: "/api",
+  baseURL: "/api", // goes to the api proxy 
   headers: { "Content-Type": "application/json" },
 });
 
-console.log("[API] base URL (relative) = /api");
+console.log("[API] base URL (relative) = /api"); // logging for best pratce for prokect
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("access");
