@@ -1,3 +1,10 @@
+# disclaimer: we used ai to help us with this file but we completely wrote the logic ourselves and understood everything
+# cache and more is used, this is kind of like protecting our openai api key from overuse
+# rate liimit is an interesting topic, this gave us issues so we were figiting it for a whole day on dec 13 espcially with react
+#https://www.cloudflare.com/learning/bots/what-is-rate-limiting/
+#  we found a solution here: https://community.openai.com/t/error-with-openai-1-56-0-client-init-got-an-unexpected-keyword-argument-proxies/1040332
+# the solutiont to make it work, i also forgot to add payment plan on openai which was causing issues
+# issue solution from: user markhof
 from __future__ import annotations
 import hashlib
 import math

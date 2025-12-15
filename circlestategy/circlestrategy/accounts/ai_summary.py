@@ -1,3 +1,6 @@
+# used ai to help us with openai intergation since it was hard task but we used openai docs as well to get it and
+# we completely wrote the logic ourselves: DISCLAIMER 
+#
 from __future__ import annotations
 import os
 import random

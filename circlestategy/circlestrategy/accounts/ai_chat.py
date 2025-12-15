@@ -1,6 +1,6 @@
-import os
+import os # imports for openai key
 from typing import Any, Dict, List, Optional
-from openai import OpenAI
+from openai import OpenAI # reference: https://platform.openai.com/docs/api-reference/introduction
 from openai import APIConnectionError, APIError, APITimeoutError, RateLimitError
 from .ai_summary import ConfigError, OpenAIRateLimit, OpenAITransient
 
