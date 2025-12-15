@@ -1,16 +1,17 @@
+// axios is used ot call backend and 
 import { useEffect, useState } from "react";
 import api from "../api/axios";
-
+// user info
 type UserInfo = {
   id: number;
   username: string;
   email: string;
 };
-
+// profile info page
 type ProfileInfo = {
   id: number;
   bio: string;
-  questionnaire: Record<string, unknown>;
+  questionnaire: Record<string, unknown>; // questionnaire responses
   has_completed_questionnaire: boolean;
 };
 
