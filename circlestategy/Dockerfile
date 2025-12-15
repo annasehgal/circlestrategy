@@ -1,3 +1,4 @@
+# took some help online how to build it due to react complexity and mix of Dockerfile provided in sudoku project example
 # =========================
 # 1) Build frontend (Vite)
 # =========================
