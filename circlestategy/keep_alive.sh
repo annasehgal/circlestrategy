@@ -10,3 +10,4 @@ while true; do
   sleep $INTERVAL
 done
 #
+# reference: from professeor's example in midterm project template
