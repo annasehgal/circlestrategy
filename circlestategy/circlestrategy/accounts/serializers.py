@@ -1,3 +1,6 @@
+# class notes referred for this
+# reference  for validation of passworkd: https://docs.djangoproject.com/en/3.2/_modules/django/contrib/auth/password_validation/
+# and just my models imported, i found using like .name of file is easy to import but it is just basically account.models or etc
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
@@ -114,7 +117,9 @@ class CommentSerializer(serializers.ModelSerializer):
 class ChatMessageSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=["user", "assistant"])
     content = serializers.CharField(max_length=2000)
-
+# a little help taken outside since ai integration task is a bit complicated with openai in django
+# i used htis: https://www.django-rest-framework.org/api-guide/fields/
+# 
 class AIChatRequestSerializer(serializers.Serializer):
     postId = serializers.IntegerField()
     messages = ChatMessageSerializer(many=True, required=False, default=list)
