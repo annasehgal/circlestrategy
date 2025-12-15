@@ -1,7 +1,7 @@
 import React from "react";
 import type { Page } from "../App";
-import { BACKEND_ORIGIN } from "../config";
-
+import { BACKEND_ORIGIN } from "../config"; // reference: ../config.ts and https://stackoverflow.com/questions/57496521/how-to-import-constants-from-another-file-on-typescript
+// styling bootstrap here and login logout, logic
 type NavigationProps = {
   currentPage: Page;
   setCurrentPage: (page: Page) => void;
