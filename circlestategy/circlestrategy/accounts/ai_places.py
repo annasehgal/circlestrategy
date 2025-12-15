@@ -1,3 +1,6 @@
+# disclaimer: we used ai to help us with this file but we completely wrote the logic ourselves and understood everything
+# this gives us the file get the places from openai to recommend user places nearby
+# figting issue was a bit complex for openaiwith react which is why we took some help
 from __future__ import annotations
 import os
 import random

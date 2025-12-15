@@ -2,6 +2,7 @@ from django.contrib import admin
 from .models import Profile, Community, Post
 from .models import Comment
 
+# reference: https://docs.djangoproject.com/en/6.0/ref/contrib/admin/
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "created_at")

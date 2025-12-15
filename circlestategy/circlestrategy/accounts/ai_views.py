@@ -1,3 +1,7 @@
+# this was a harder part which we had issues with a lot, we used ai tool to help us here but completely defined our logic ourselves with understanding
+# implementation of openai was hard personally so wanted to make sure we got it right
+# reference: https://docs.djangoproject.com/en/5.2/topics/cache/ this is the cachine for ai summaries of post
+# refence: https://www.django-rest-framework.org/tutorial/2-requests-and-responses/ response and request for ai summaries and chat, and other stuff
 import json
 import re
 from django.core.cache import cache

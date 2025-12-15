@@ -14,7 +14,7 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-
+# reference: Anna's midterm project for the structure
 from django.contrib import admin
 from django.urls import path, include
 from django.shortcuts import redirect
@@ -26,6 +26,9 @@ from django.http import HttpResponse
 urlpatterns = [
     # path("", lambda request: HttpResponse("Backend is running")),
     path("admin/", admin.site.urls),
+    # as per required
     path("server_info/", ServerInfoView.as_view(), name="server_info"),
+    # thsi connects django rest to accounts app and frontend
+    #frontend also sends requests through axios to this endpioint 
     path("api/", include("accounts.urls")), 
 ]
