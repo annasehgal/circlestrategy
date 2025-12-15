@@ -1,3 +1,10 @@
+# reference: structure from midterm project: https://github.com/BHERRING-CSUC/midterm-project-annasehgal/tree/main/chessboard/chessboard
+# refreence : https://www.django-rest-framework.org/
+# referenc e: https://www.django-rest-framework.org/
+# reference from class notes and: https://www.django-rest-framework.org/api-guide/serializers/
+# refernce : https://docs.djangoproject.com/en/5.2/topics/http/shortcuts/
+# reference : https://www.django-rest-framework.org/api-guide/requests/
+# refcernce : https://docs.djangoproject.com/en/6.0/topics/settings/
 from rest_framework import generics, status, permissions
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -22,6 +29,8 @@ from rest_framework.exceptions import PermissionDenied
 def homepage(request):
     return redirect('login')
 
+# refrerence: https://www.django-rest-framework.org/api-guide/permissions/ used instead
+# used instead of @login_required which was used in midterm project
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
@@ -42,6 +51,10 @@ class LoginView(APIView):
             "user": UserSerializer(user).data
         })
 
+# https://django-rest-framework-simplejwt.readthedocs.io/en/latest/creating_tokens_manually.html
+# https://stackoverflow.com/questions/77712157/django-refresh-token-rotation-and-user-page-refresh
+# django blacklist : https://pypi.org/project/django-blacklist/
+# https://stackoverflow.com/questions/79506734/django-rest-framework-how-to-securely-log-out
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     def post(self, request):
@@ -75,6 +88,7 @@ class QuestionnaireView(APIView):
             c.members.add(request.user)
         return Response(ProfileSerializer(profile).data)
 
+# from class notes for requirements and try except 
 class ServerInfoView(APIView):
     permission_classes = [permissions.AllowAny]
     def get(self, request):
