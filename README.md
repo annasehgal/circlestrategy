@@ -13,6 +13,9 @@ website deployed: https://circlestrategy.net/
 - not very safe because of .env, but it was a trick we had to follow of adding .env (we were having this issue for a while due to rate limit and other issues).
 - Also for location sharing, we made up a hack where users can see others' coordinates and timestamps with the idea of creating a simulation/hack of location sharing which all users can view to check in on thier "network"
 - and it works :)
+  
+# our google cloud proj id
+Projectid= circle-connect-480903
 
 # side notes (from dev)
 This project challenged us with OpenAI and React/TypeScript integrations, which was fun, though we are late in submitting it by 2 days due to challenges faced. I learned a lot!
